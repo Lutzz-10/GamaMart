@@ -3,116 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Panel') — GAMA MART</title>
+    <title>@yield('title', 'Admin Panel') | GAMA MART</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#F5F3FF] text-[#252238] antialiased">
-    <div class="min-h-screen flex">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-white border-r border-purple-100 flex-shrink-0 hidden md:flex flex-col">
-            <div class="h-16 flex items-center px-6 border-b border-purple-100">
-                <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-[#6D28D9]">
-                    GAMA MART <span class="text-xs font-medium text-[#A78BFA] block">Admin Panel</span>
+<body class="bg-[#FAFAFC] text-[#252238] antialiased">
+    <div class="min-h-screen flex flex-col md:flex-row">
+        <!-- Mobile Drawer Backdrop -->
+        <div id="admin-drawer-backdrop"
+             class="fixed inset-0 z-30 bg-[#252238]/40 hidden md:hidden"
+             aria-hidden="true"></div>
+
+        <!-- Sidebar (Desktop static + Mobile slide-over) -->
+        <aside id="admin-sidebar"
+               aria-label="Sidebar Admin"
+               class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-[#252238]/10 flex flex-col transform -translate-x-full transition-transform duration-150 md:static md:translate-x-0 md:flex-shrink-0">
+            <div class="h-16 flex items-center justify-between px-5 border-b border-[#252238]/10">
+                <a href="{{ route('admin.dashboard') }}" class="flex items-baseline gap-2">
+                    <span class="text-lg font-bold tracking-tight text-[#252238]">GAMA MART</span>
+                    <span class="text-xs font-medium text-[#6D28D9]">Admin</span>
                 </a>
+                <button type="button"
+                        id="admin-drawer-close"
+                        aria-label="Tutup menu navigasi"
+                        class="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[#252238] hover:bg-[#F5F3FF]">
+                    <span aria-hidden="true" class="text-lg leading-none">&times;</span>
+                </button>
             </div>
 
-            <nav class="flex-1 px-4 py-6 space-y-1 text-sm font-medium">
-                <a href="{{ route('admin.dashboard') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Dashboard
-                </a>
-                <a href="{{ route('admin.products.index') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Data Produk
-                </a>
-                <a href="{{ route('admin.categories.index') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Kategori
-                </a>
+            <nav aria-label="Navigasi Admin" class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+                @php
+                    $navItems = [
+                        ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'pattern' => 'admin.dashboard'],
+                        ['label' => 'Data Produk', 'route' => 'admin.products.index', 'pattern' => 'admin.products.*'],
+                        ['label' => 'Kategori', 'route' => 'admin.categories.index', 'pattern' => 'admin.categories.*'],
+                        ['label' => 'Pelanggan', 'route' => 'admin.customers.index', 'pattern' => 'admin.customers.*'],
+                        ['label' => 'Affiliate & Klik', 'route' => 'admin.affiliate.index', 'pattern' => 'admin.affiliate.*'],
+                        ['label' => 'Laporan Penjualan', 'route' => 'admin.reports.index', 'pattern' => 'admin.reports.*'],
+                        ['label' => 'Profil Admin', 'route' => 'admin.profile.edit', 'pattern' => 'admin.profile.*'],
+                    ];
+                @endphp
+
+                @foreach ($navItems as $item)
+                    @php $isActive = request()->routeIs($item['pattern']); @endphp
+                    <a href="{{ route($item['route']) }}"
+                       @if ($isActive) aria-current="page" @endif
+                       class="min-h-[44px] flex items-center px-3 rounded-md transition-colors {{ $isActive ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-[#F5F3FF]/60 font-medium' }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+
                 @if (Route::has('admin.orders.index'))
+                    @php $isOrdersActive = request()->routeIs('admin.orders.*'); @endphp
                     <a href="{{ route('admin.orders.index') }}"
-                       class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
+                       @if ($isOrdersActive) aria-current="page" @endif
+                       class="min-h-[44px] flex items-center px-3 rounded-md transition-colors {{ $isOrdersActive ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-[#F5F3FF]/60 font-medium' }}">
                         Pesanan
                     </a>
                 @endif
-                <a href="{{ route('admin.customers.index') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.customers.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Pelanggan
-                </a>
-                <a href="{{ route('admin.affiliate.index') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.affiliate.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Affiliate & Klik
-                </a>
-                <a href="{{ route('admin.reports.index') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.reports.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Laporan Penjualan
-                </a>
-                <a href="{{ route('admin.profile.edit') }}"
-                   class="flex items-center px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.profile.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238] hover:bg-purple-50' }}">
-                    Profil Admin
-                </a>
             </nav>
 
-            <div class="p-4 border-t border-purple-100">
-                <form method="POST" action="{{ route('logout') }}">
+            <div class="p-3 border-t border-[#252238]/10">
+                <form method="POST" action="{{ route('logout') }}" data-loading-form>
                     @csrf
                     <button type="submit"
-                            class="w-full px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg text-left transition">
-                        Logout
+                            class="w-full min-h-[44px] px-3 rounded-md text-sm font-medium text-red-700 hover:bg-red-50 text-left transition-colors">
+                        Keluar Akun
                     </button>
                 </form>
             </div>
         </aside>
 
-        <!-- Main Content -->
+        <!-- Main Workspace -->
         <div class="flex-1 flex flex-col min-w-0">
-            <header class="h-16 bg-white border-b border-purple-100 flex items-center justify-between px-4 sm:px-6">
-                <div class="flex items-center gap-3">
+            <header class="h-16 bg-white border-b border-[#252238]/10 flex items-center justify-between px-4 sm:px-6 gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                     <button type="button"
-                            id="admin-mobile-toggle"
-                            aria-label="Menu Admin"
-                            class="md:hidden p-2 rounded-lg text-[#252238] hover:bg-[#F5F3FF] hover:text-[#6D28D9]">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
+                            id="admin-drawer-open"
+                            aria-label="Buka menu navigasi"
+                            aria-controls="admin-sidebar"
+                            aria-expanded="false"
+                            class="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[#252238]/15 text-[#252238] hover:bg-[#F5F3FF]">
+                        <span aria-hidden="true" class="text-base font-semibold">&#9776;</span>
                     </button>
-                    <h1 class="text-lg font-semibold text-[#252238]">@yield('page_title', 'Dashboard')</h1>
+                    <h1 class="text-base sm:text-lg font-semibold text-[#252238] truncate">@yield('page_title', 'Dashboard')</h1>
                 </div>
-                <div class="flex items-center gap-4 text-sm">
+
+                <div class="flex items-center gap-3 sm:gap-4 text-sm shrink-0">
                     <span class="hidden sm:inline text-gray-600">{{ auth()->user()->name }}</span>
-                    <a href="{{ url('/') }}" class="text-[#6D28D9] hover:underline font-medium">Lihat Toko</a>
+                    <a href="{{ route('home') }}"
+                       class="min-h-[44px] inline-flex items-center px-3 rounded-md border border-[#252238]/15 text-[#252238] hover:bg-[#F5F3FF] font-medium transition-colors">
+                        Lihat Toko
+                    </a>
                 </div>
             </header>
 
-            <!-- Mobile Sidebar Drawer -->
-            <div id="admin-mobile-nav" class="hidden md:hidden bg-white border-b border-purple-100 px-4 py-3 space-y-1 text-sm font-medium">
-                <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Dashboard</a>
-                <a href="{{ route('admin.products.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Data Produk</a>
-                <a href="{{ route('admin.categories.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Kategori</a>
-                @if (Route::has('admin.orders.index'))
-                    <a href="{{ route('admin.orders.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Pesanan</a>
-                @endif
-                <a href="{{ route('admin.customers.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.customers.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Pelanggan</a>
-                <a href="{{ route('admin.affiliate.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.affiliate.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Affiliate & Klik</a>
-                <a href="{{ route('admin.reports.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.reports.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Laporan Penjualan</a>
-                <a href="{{ route('admin.profile.edit') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.profile.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Profil Admin</a>
-            </div>
-
-            <main class="flex-1 p-6">
+            <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full">
                 @if (session('success'))
-                    <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+                    <div role="status" class="mb-5 rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
                         {{ session('success') }}
                     </div>
                 @endif
 
                 @if (session('error'))
-                    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+                    <div role="alert" class="mb-5 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-900">
                         {{ session('error') }}
                     </div>
                 @endif
 
                 @if ($errors->any())
-                    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+                    <div role="alert" class="mb-5 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-900">
+                        <p class="font-semibold mb-1">Periksa kembali input Anda:</p>
                         <ul class="list-disc list-inside space-y-1">
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
@@ -127,9 +127,47 @@
     </div>
 
     <script>
-        document.getElementById('admin-mobile-toggle')?.addEventListener('click', function () {
-            document.getElementById('admin-mobile-nav')?.classList.toggle('hidden');
-        });
+        (function () {
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('admin-drawer-backdrop');
+            const openBtn = document.getElementById('admin-drawer-open');
+            const closeBtn = document.getElementById('admin-drawer-close');
+
+            function setDrawer(open) {
+                if (!sidebar || !backdrop || !openBtn) {
+                    return;
+                }
+                sidebar.classList.toggle('-translate-x-full', !open);
+                backdrop.classList.toggle('hidden', !open);
+                openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) {
+                    closeBtn?.focus();
+                } else {
+                    openBtn.focus();
+                }
+            }
+
+            openBtn?.addEventListener('click', () => setDrawer(true));
+            closeBtn?.addEventListener('click', () => setDrawer(false));
+            backdrop?.addEventListener('click', () => setDrawer(false));
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && backdrop && !backdrop.classList.contains('hidden')) {
+                    setDrawer(false);
+                }
+            });
+
+            document.querySelectorAll('form[data-loading-form]').forEach((form) => {
+                form.addEventListener('submit', () => {
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn && !submitBtn.disabled) {
+                        submitBtn.disabled = true;
+                        submitBtn.dataset.originalText = submitBtn.textContent;
+                        submitBtn.textContent = 'Memproses...';
+                    }
+                });
+            });
+        })();
     </script>
     @stack('scripts')
 </body>

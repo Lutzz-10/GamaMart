@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $product->name.' — GAMA MART')
+@section('title', $product->name.' | GAMA MART')
 
 @section('content')
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -105,7 +105,7 @@
                         @else
                             <button type="button" disabled
                                     class="w-full px-6 py-3 rounded-xl bg-gray-200 text-gray-500 text-sm font-semibold cursor-not-allowed">
-                                Stok Habis — Tidak Dapat Dibeli
+                                Stok Habis: Tidak Dapat Dibeli
                             </button>
                         @endif
                     @else
