@@ -2,8 +2,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-                <a href="{{ route('home') }}" class="text-xl font-bold text-[#6D28D9]">
-                    GAMA <span class="text-[#252238]">MART</span>
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-xl font-bold text-[#6D28D9]">
+                    <img src="{{ asset('logo.png') }}"
+                         alt="Logo GAMA MART"
+                         width="32"
+                         height="32"
+                         class="w-8 h-8 object-contain shrink-0">
+                    <span>GAMA <span class="text-[#252238]">MART</span></span>
                 </a>
                 <p class="mt-2 text-sm text-[#6B7280] leading-relaxed">
                     Platform e-commerce hybrid modern: belanja produk pilihan GAMA MART langsung atau temukan produk affiliate terbaik dari marketplace terpercaya.

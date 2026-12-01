@@ -9,8 +9,13 @@
 <body class="min-h-screen flex flex-col bg-[#FAFAFC] text-[#252238] antialiased">
     <header class="bg-white border-b border-[#252238]/10">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="text-lg font-bold tracking-tight text-[#252238]">
-                GAMA <span class="text-[#6D28D9]">MART</span>
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#252238]">
+                <img src="{{ asset('logo.png') }}"
+                     alt="Logo GAMA MART"
+                     width="36"
+                     height="36"
+                     class="w-9 h-9 object-contain shrink-0">
+                <span>GAMA <span class="text-[#6D28D9]">MART</span></span>
             </a>
 
             <nav aria-label="Navigasi Utama" class="hidden sm:flex items-center gap-3 text-sm font-medium">

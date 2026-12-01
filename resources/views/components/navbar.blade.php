@@ -12,10 +12,12 @@
                     </svg>
                 </button>
 
-                <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0">
-                    <span class="w-9 h-9 rounded-xl bg-[#6D28D9] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                        GM
-                    </span>
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0">
+                    <img src="{{ asset('logo.png') }}"
+                         alt="Logo GAMA MART"
+                         width="36"
+                         height="36"
+                         class="w-9 h-9 object-contain shrink-0">
                     <span class="text-xl font-bold tracking-tight text-[#6D28D9]">
                         GAMA <span class="text-[#252238]">MART</span>
                     </span>

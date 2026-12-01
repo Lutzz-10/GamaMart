@@ -18,9 +18,16 @@
                aria-label="Sidebar Admin"
                class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-[#252238]/10 flex flex-col transform -translate-x-full transition-transform duration-150 md:static md:translate-x-0 md:flex-shrink-0">
             <div class="h-16 flex items-center justify-between px-5 border-b border-[#252238]/10">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-baseline gap-2">
-                    <span class="text-lg font-bold tracking-tight text-[#252238]">GAMA MART</span>
-                    <span class="text-xs font-medium text-[#6D28D9]">Admin</span>
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
+                    <img src="{{ asset('logo.png') }}"
+                         alt="Logo GAMA MART"
+                         width="32"
+                         height="32"
+                         class="w-8 h-8 object-contain shrink-0">
+                    <span class="flex items-baseline gap-1.5">
+                        <span class="text-lg font-bold tracking-tight text-[#252238]">GAMA MART</span>
+                        <span class="text-xs font-medium text-[#6D28D9]">Admin</span>
+                    </span>
                 </a>
                 <button type="button"
                         id="admin-drawer-close"
