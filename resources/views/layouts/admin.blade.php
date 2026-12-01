@@ -66,13 +66,37 @@
 
         <!-- Main Content -->
         <div class="flex-1 flex flex-col min-w-0">
-            <header class="h-16 bg-white border-b border-purple-100 flex items-center justify-between px-6">
-                <h1 class="text-lg font-semibold text-[#252238]">@yield('page_title', 'Dashboard')</h1>
+            <header class="h-16 bg-white border-b border-purple-100 flex items-center justify-between px-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <button type="button"
+                            id="admin-mobile-toggle"
+                            aria-label="Menu Admin"
+                            class="md:hidden p-2 rounded-lg text-[#252238] hover:bg-[#F5F3FF] hover:text-[#6D28D9]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                    <h1 class="text-lg font-semibold text-[#252238]">@yield('page_title', 'Dashboard')</h1>
+                </div>
                 <div class="flex items-center gap-4 text-sm">
-                    <span class="text-gray-600">{{ auth()->user()->name }}</span>
+                    <span class="hidden sm:inline text-gray-600">{{ auth()->user()->name }}</span>
                     <a href="{{ url('/') }}" class="text-[#6D28D9] hover:underline font-medium">Lihat Toko</a>
                 </div>
             </header>
+
+            <!-- Mobile Sidebar Drawer -->
+            <div id="admin-mobile-nav" class="hidden md:hidden bg-white border-b border-purple-100 px-4 py-3 space-y-1 text-sm font-medium">
+                <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Dashboard</a>
+                <a href="{{ route('admin.products.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Data Produk</a>
+                <a href="{{ route('admin.categories.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Kategori</a>
+                @if (Route::has('admin.orders.index'))
+                    <a href="{{ route('admin.orders.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Pesanan</a>
+                @endif
+                <a href="{{ route('admin.customers.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.customers.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Pelanggan</a>
+                <a href="{{ route('admin.affiliate.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.affiliate.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Affiliate & Klik</a>
+                <a href="{{ route('admin.reports.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.reports.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Laporan Penjualan</a>
+                <a href="{{ route('admin.profile.edit') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.profile.*') ? 'bg-[#F5F3FF] text-[#6D28D9] font-semibold' : 'text-[#252238]' }}">Profil Admin</a>
+            </div>
 
             <main class="flex-1 p-6">
                 @if (session('success'))
@@ -102,6 +126,11 @@
         </div>
     </div>
 
+    <script>
+        document.getElementById('admin-mobile-toggle')?.addEventListener('click', function () {
+            document.getElementById('admin-mobile-nav')?.classList.toggle('hidden');
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

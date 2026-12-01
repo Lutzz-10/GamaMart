@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Cart;
+use App\Models\Order;
+use App\Models\OrderDetail;
+use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use RuntimeException;
+
+class CheckoutController extends Controller
+{
+    /**
+     * Available manual bank transfer methods.
+     *
+     * @var array<string, array{label: string, account_number: string, account_name: string}>
+     */
+    public const PAYMENT_METHODS = [
+        'Transfer Bank BCA' => [
+            'label' => 'Transfer Bank BCA',
+            'account_number' => '1234-5678-90',
+            'account_name' => 'PT Gama Mart Indonesia',
+        ],
+        'Transfer Bank BNI' => [
+            'label' => 'Transfer Bank BNI',
+            'account_number' => '0987-6543-21',
+            'account_name' => 'PT Gama Mart Indonesia',
+        ],
+        'Transfer Bank Mandiri' => [
+            'label' => 'Transfer Bank Mandiri',
+            'account_number' => '1400-0123-4567-8',
+            'account_name' => 'PT Gama Mart Indonesia',
+        ],
+        'Transfer Bank BRI' => [
+            'label' => 'Transfer Bank BRI',
+            'account_number' => '0021-01-009876-50-1',
+            'account_name' => 'PT Gama Mart Indonesia',
+        ],
+    ];
+
+    /**
+     * Show the checkout page for the customer's active cart.
+     */
+    public function index(Request $request): View|RedirectResponse
+    {
+        $cartItems = Cart::query()
+            ->with('product')
+            ->where('user_id', $request->user()->id)
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Keranjang Anda masih kosong.');
+        }
+
+        $totalPrice = 0.0;
+
+        foreach ($cartItems as $item) {
+            $product = $item->product;
+            if (! $product || ! $product->isActive() || ! $product->isOwn()) {
+                return redirect()->route('cart.index')->with('error', 'Terdapat produk yang tidak valid di keranjang Anda.');
+            }
+
+            if ($product->stock < $item->quantity) {
+                return redirect()->route('cart.index')->with('error', "Stok produk {$product->name} tidak mencukupi (tersisa {$product->stock} unit).");
+            }
+
+            $totalPrice += (float) $product->price * $item->quantity;
+        }
+
+        $paymentMethods = self::PAYMENT_METHODS;
+
+        return view('checkout.index', compact('cartItems', 'totalPrice', 'paymentMethods'));
+    }
+
+    /**
+     * Process checkout, store payment proof, create order snapshot, and decrement product stock.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'address' => ['required', 'string', 'min:10', 'max:1000'],
+            'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
+            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+        ]);
+
+        $userId = $request->user()->id;
+        $proofPath = null;
+
+        try {
+            $proofPath = $request->file('payment_proof')->store('payment_proofs', 'public');
+
+            $order = DB::transaction(function () use ($userId, $validated, $proofPath): Order {
+                $cartItems = Cart::query()
+                    ->where('user_id', $userId)
+                    ->orderBy('id')
+                    ->get();
+
+                if ($cartItems->isEmpty()) {
+                    throw new RuntimeException('Keranjang belanja Anda kosong.');
+                }
+
+                $products = Product::query()
+                    ->whereIn('id', $cartItems->pluck('product_id'))
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                $totalPrice = 0.0;
+                $orderDetailsPayload = [];
+
+                foreach ($cartItems as $item) {
+                    $product = $products->get($item->product_id);
+
+                    if (! $product || ! $product->isActive() || ! $product->isOwn()) {
+                        throw new RuntimeException('Salah satu produk di keranjang sudah tidak tersedia.');
+                    }
+
+                    if ($product->stock < $item->quantity) {
+                        throw new RuntimeException("Stok produk {$product->name} tidak mencukupi (tersisa {$product->stock} unit).");
+                    }
+
+                    $unitPrice = (float) $product->price;
+                    $lineSubtotal = round($unitPrice * $item->quantity, 2);
+                    $totalPrice += $lineSubtotal;
+
+                    $orderDetailsPayload[] = [
+                        'product' => $product,
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'price' => $unitPrice,
+                        'quantity' => $item->quantity,
+                        'subtotal' => $lineSubtotal,
+                    ];
+                }
+
+                $order = Order::query()->create([
+                    'user_id' => $userId,
+                    'order_number' => $this->generateOrderNumber(),
+                    'total_price' => round($totalPrice, 2),
+                    'address' => $validated['address'],
+                    'payment_method' => $validated['payment_method'],
+                    'payment_proof' => $proofPath,
+                    'status' => Order::STATUS_PENDING,
+                ]);
+
+                foreach ($orderDetailsPayload as $detail) {
+                    OrderDetail::query()->create([
+                        'order_id' => $order->id,
+                        'product_id' => $detail['product_id'],
+                        'product_name' => $detail['product_name'],
+                        'price' => $detail['price'],
+                        'quantity' => $detail['quantity'],
+                        'subtotal' => $detail['subtotal'],
+                    ]);
+
+                    $detail['product']->decrement('stock', $detail['quantity']);
+                }
+
+                Cart::query()->where('user_id', $userId)->delete();
+
+                return $order;
+            });
+        } catch (RuntimeException $e) {
+            if ($proofPath) {
+                Storage::disk('public')->delete($proofPath);
+            }
+
+            return redirect()->route('cart.index')->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            if ($proofPath) {
+                Storage::disk('public')->delete($proofPath);
+            }
+
+            throw $e;
+        }
+
+        return redirect()
+            ->route('account.orders.show', $order)
+            ->with('success', 'Pesanan berhasil dibuat! Silakan tunggu verifikasi pembayaran dari admin.');
+    }
+
+    private function generateOrderNumber(): string
+    {
+        do {
+            $orderNumber = 'GM-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
+        } while (Order::query()->where('order_number', $orderNumber)->exists());
+
+        return $orderNumber;
+    }
+}

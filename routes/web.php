@@ -3,9 +3,7 @@
 use App\Http\Controllers\AffiliateController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+require __DIR__.'/customer.php';
 
 Route::get('/affiliate/{product:slug}', [AffiliateController::class, 'redirect'])
     ->name('affiliate.redirect');
