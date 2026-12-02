@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Pesanan '.$order->order_number.' — GAMA MART')
+@section('title', 'Detail Pesanan '.$order->order_number.' | GAMA MART')
 
 @section('content')
     <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -71,7 +71,7 @@
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="inline-flex items-center px-3.5 py-2 rounded-xl bg-[#F5F3FF] text-[#6D28D9] text-xs font-semibold hover:bg-purple-100">
-                                    Lihat Dokumen PDF ↗
+                                    Lihat Dokumen PDF
                                 </a>
                             @else
                                 <a href="{{ asset('storage/'.$order->payment_proof) }}" target="_blank" rel="noopener noreferrer" class="block">
