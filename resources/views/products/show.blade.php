@@ -5,25 +5,25 @@
 @section('content')
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Breadcrumb -->
-        <nav class="text-xs text-[#6B7280] mb-5 flex items-center gap-2 flex-wrap">
-            <a href="{{ route('home') }}" class="hover:text-[#6D28D9]">Beranda</a>
+        <nav class="text-xs text-[#475569] mb-5 flex items-center gap-2 flex-wrap">
+            <a href="{{ route('home') }}" class="hover:text-[#5B21B6]">Beranda</a>
             <span>/</span>
             @if ($product->category)
-                <a href="{{ route('categories.show', $product->category) }}" class="hover:text-[#6D28D9]">{{ $product->category->name }}</a>
+                <a href="{{ route('categories.show', $product->category) }}" class="hover:text-[#5B21B6]">{{ $product->category->name }}</a>
                 <span>/</span>
             @endif
-            <span class="text-[#252238] font-medium truncate">{{ $product->name }}</span>
+            <span class="text-[#18181B] font-medium truncate">{{ $product->name }}</span>
         </nav>
 
-        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div class="bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
             <!-- Foto Produk -->
-            <div class="aspect-square rounded-2xl bg-[#F5F3FF] overflow-hidden border border-purple-100 flex items-center justify-center">
+            <div class="aspect-square rounded-2xl bg-[#EDE9FE] overflow-hidden border border-purple-200 flex items-center justify-center">
                 @if ($product->image)
                     <img src="{{ asset('storage/'.$product->image) }}"
                          alt="{{ $product->name }}"
                          class="w-full h-full object-cover">
                 @else
-                    <div class="text-center text-[#6D28D9]/60">
+                    <div class="text-center text-[#5B21B6]/70">
                         <svg class="w-20 h-20 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                         </svg>
@@ -37,33 +37,33 @@
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     @if ($product->category)
                         <a href="{{ route('categories.show', $product->category) }}"
-                           class="px-3 py-1 rounded-full text-xs font-semibold bg-[#F5F3FF] text-[#6D28D9]">
+                           class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EDE9FE] text-[#4C1D95]">
                             {{ $product->category->name }}
                         </a>
                     @endif
 
                     @if ($product->isOwn())
-                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-[#6D28D9]">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#5B21B6] text-white">
                             Produk Sendiri
                         </span>
                     @else
-                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#F59E0B] text-[#18181B]">
                             Affiliate · {{ $product->affiliate_store ?? 'Marketplace' }}
                         </span>
                     @endif
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-bold text-[#252238] leading-snug">
+                <h1 class="text-2xl sm:text-3xl font-bold text-[#18181B] leading-snug">
                     {{ $product->name }}
                 </h1>
 
-                <p class="mt-4 text-3xl font-bold text-[#6D28D9]">
+                <p class="mt-4 text-3xl font-bold text-[#5B21B6]">
                     Rp {{ number_format((float) $product->price, 0, ',', '.') }}
                 </p>
 
-                <div class="mt-5 pt-5 border-t border-[#E5E7EB]">
-                    <h2 class="text-sm font-semibold text-[#252238] mb-2">Deskripsi Produk</h2>
-                    <div class="text-sm text-[#6B7280] leading-relaxed whitespace-pre-line">
+                <div class="mt-5 pt-5 border-t border-[#E2E8F0]">
+                    <h2 class="text-sm font-semibold text-[#18181B] mb-2">Deskripsi Produk</h2>
+                    <div class="text-sm text-[#475569] leading-relaxed whitespace-pre-line">
                         {{ $product->description }}
                     </div>
                 </div>
@@ -71,7 +71,7 @@
                 <div class="mt-auto pt-6">
                     @if ($product->isOwn())
                         <div class="mb-4 flex items-center gap-2 text-sm">
-                            <span class="text-[#6B7280]">Ketersediaan Stok:</span>
+                            <span class="text-[#475569]">Ketersediaan Stok:</span>
                             @if ($product->stock > 0)
                                 <span class="font-semibold text-emerald-700">{{ $product->stock }} unit tersedia</span>
                             @else
@@ -84,9 +84,9 @@
                                 @csrf
                                 <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                                <div class="flex items-center border border-[#E5E7EB] rounded-xl overflow-hidden w-full sm:w-36">
+                                <div class="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden w-full sm:w-36">
                                     <label for="quantity" class="sr-only">Jumlah</label>
-                                    <span class="px-3 text-xs text-[#6B7280] bg-[#F5F3FF] h-full flex items-center">Qty</span>
+                                    <span class="px-3 text-xs text-[#475569] bg-[#EDE9FE] h-full flex items-center">Qty</span>
                                     <input id="quantity"
                                            type="number"
                                            name="quantity"
@@ -98,7 +98,7 @@
                                 </div>
 
                                 <button type="submit"
-                                        class="flex-1 px-6 py-3 rounded-xl bg-[#6D28D9] hover:bg-purple-800 text-white text-sm font-semibold transition shadow-sm">
+                                        class="flex-1 px-6 py-3 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm">
                                     + Tambah ke Keranjang
                                 </button>
                             </form>
@@ -109,16 +109,16 @@
                             </button>
                         @endif
                     @else
-                        <div class="rounded-2xl bg-[#F5F3FF] border border-purple-100 p-4 mb-4 text-xs text-[#6B7280]">
-                            Produk ini merupakan produk <strong class="text-[#252238]">Affiliate</strong> yang dijual melalui
-                            <strong class="text-[#6D28D9]">{{ $product->affiliate_store ?? 'marketplace partner' }}</strong>.
+                        <div class="rounded-2xl bg-[#EDE9FE]/70 border border-purple-200 p-4 mb-4 text-xs text-[#475569]">
+                            Produk ini merupakan produk <strong class="text-[#18181B]">Affiliate</strong> yang dijual melalui
+                            <strong class="text-[#5B21B6]">{{ $product->affiliate_store ?? 'marketplace partner' }}</strong>.
                             Menekan tombol di bawah akan mengarahkan Anda ke halaman resmi toko tujuan.
                         </div>
 
                         <a href="{{ route('affiliate.redirect', $product) }}"
                            target="_blank"
                            rel="noopener noreferrer"
-                           class="block w-full text-center px-6 py-3.5 rounded-xl bg-[#6D28D9] hover:bg-purple-800 text-white text-sm font-semibold transition shadow-sm">
+                           class="block w-full text-center px-6 py-3.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm">
                             Beli Sekarang di {{ $product->affiliate_store ?? 'Marketplace' }} ↗
                         </a>
                     @endif
@@ -129,7 +129,7 @@
         <!-- Produk Terkait -->
         @if ($relatedProducts->isNotEmpty())
             <div class="mt-12">
-                <h2 class="text-xl font-bold text-[#252238] mb-5">Produk Terkait</h2>
+                <h2 class="text-xl font-bold text-[#18181B] mb-5">Produk Terkait</h2>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                     @foreach ($relatedProducts as $related)
                         <x-product-card :product="$related" />

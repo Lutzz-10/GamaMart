@@ -113,4 +113,24 @@ class CustomerCatalogTest extends TestCase
 
         $this->get(route('products.show', $inactive))->assertNotFound();
     }
+
+    public function test_homepage_renders_category_icons_instead_of_abbreviations(): void
+    {
+        Category::query()->create(['name' => 'Elektronik', 'slug' => 'elektronik']);
+        Category::query()->create(['name' => 'Fashion', 'slug' => 'fashion']);
+        Category::query()->create(['name' => 'Rumah Tangga', 'slug' => 'rumah-tangga']);
+        Category::query()->create(['name' => 'Alat Tulis & Kantor', 'slug' => 'alat-tulis-kantor']);
+
+        $response = $this->get(route('home'))->assertOk();
+
+        $response->assertSee('Elektronik')
+            ->assertSee('Fashion')
+            ->assertSee('Rumah Tangga')
+            ->assertSee('Alat Tulis &amp; Kantor', false)
+            ->assertSee('aria-hidden="true"', false)
+            ->assertDontSeeText('EL')
+            ->assertDontSeeText('FA')
+            ->assertDontSeeText('RU')
+            ->assertDontSeeText('AL');
+    }
 }

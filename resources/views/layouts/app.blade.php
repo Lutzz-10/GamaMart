@@ -7,7 +7,7 @@
     <title>@yield('title', 'GAMA MART | Belanja Produk Pilihan & Affiliate')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col bg-white text-[#252238] antialiased">
+<body class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#18181B] antialiased">
     <x-navbar />
 
     <main class="flex-1">
