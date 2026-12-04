@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -31,8 +32,9 @@ class ProductController extends Controller
     public function create(): View
     {
         $categories = Category::query()->orderBy('name')->get();
+        $fashionCategoryIds = $this->fashionCategoryIds($categories);
 
-        return view('admin.products.create', compact('categories'));
+        return view('admin.products.create', compact('categories', 'fashionCategoryIds'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -48,13 +50,14 @@ class ProductController extends Controller
     public function edit(Product $product): View
     {
         $categories = Category::query()->orderBy('name')->get();
+        $fashionCategoryIds = $this->fashionCategoryIds($categories);
 
-        return view('admin.products.edit', compact('product', 'categories'));
+        return view('admin.products.edit', compact('product', 'categories', 'fashionCategoryIds'));
     }
 
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $validated = $this->validateProduct($request);
+        $validated = $this->validateProduct($request, $product);
         $data = $this->prepareProductData($request, $validated, $product);
 
         $product->update($data);
@@ -68,20 +71,28 @@ class ProductController extends Controller
             Storage::disk('public')->delete($product->image);
         }
 
+        if ($product->size_chart_image) {
+            Storage::disk('public')->delete($product->size_chart_image);
+        }
+
         $product->delete();
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dihapus.');
     }
 
     /**
-     * Validate product input based on product type.
+     * Validate product input based on product type and fashion category rules.
      *
      * @return array<string, mixed>
      */
-    private function validateProduct(Request $request): array
+    private function validateProduct(Request $request, ?Product $existing = null): array
     {
         $isOwn = $request->input('type') === Product::TYPE_OWN;
         $isAffiliate = $request->input('type') === Product::TYPE_AFFILIATE;
+        $category = $request->filled('category_id')
+            ? Category::query()->find($request->input('category_id'))
+            : null;
+        $isFashionOwn = $isOwn && $category !== null && $this->isFashionCategory($category);
 
         return $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
@@ -89,11 +100,25 @@ class ProductController extends Controller
             'description' => ['required', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'type' => ['required', Rule::in([Product::TYPE_OWN, Product::TYPE_AFFILIATE])],
-            'stock' => [$isOwn ? 'required' : 'nullable', 'integer', 'min:0'],
+            'stock' => [$isOwn && ! $isFashionOwn ? 'required' : 'nullable', 'integer', 'min:0'],
+            'fashion_type' => [$isFashionOwn ? 'required' : 'nullable', Rule::in(['baju', 'celana', 'sepatu', 'custom'])],
+            'sizes' => [$isFashionOwn ? 'required' : 'nullable', 'array', $isFashionOwn ? 'min:1' : 'min:0'],
+            'sizes.*.label' => [$isFashionOwn ? 'required' : 'nullable', 'string', 'max:30', 'distinct'],
+            'sizes.*.stock' => [$isFashionOwn ? 'required' : 'nullable', 'integer', 'min:0'],
+            'size_chart_image' => [
+                $isFashionOwn && ! $existing?->size_chart_image ? 'required' : 'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
             'affiliate_store' => [$isAffiliate ? 'required' : 'nullable', 'string', 'max:100'],
             'affiliate_url' => [$isAffiliate ? 'required' : 'nullable', 'url', 'max:2048'],
             'status' => ['required', Rule::in([Product::STATUS_ACTIVE, Product::STATUS_INACTIVE])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'sizes.required' => 'Produk sendiri kategori Fashion wajib memiliki minimal satu ukuran.',
+            'sizes.*.label.distinct' => 'Nama ukuran tidak boleh duplikat.',
+            'size_chart_image.required' => 'Foto Size Chart wajib diunggah untuk produk sendiri kategori Fashion.',
         ]);
     }
 
@@ -106,6 +131,8 @@ class ProductController extends Controller
     private function prepareProductData(Request $request, array $validated, ?Product $existing = null): array
     {
         $isOwn = $validated['type'] === Product::TYPE_OWN;
+        $category = Category::query()->find($validated['category_id']);
+        $isFashionOwn = $isOwn && $category !== null && $this->isFashionCategory($category);
 
         $imagePath = $existing?->image;
         if ($request->hasFile('image')) {
@@ -115,19 +142,69 @@ class ProductController extends Controller
             $imagePath = $request->file('image')->store('products', 'public');
         }
 
+        $sizeChartPath = $existing?->size_chart_image;
+        $fashionType = null;
+        $sizeStocks = null;
+        $stock = $isOwn ? (int) ($validated['stock'] ?? 0) : 0;
+
+        if ($isFashionOwn) {
+            $fashionType = $validated['fashion_type'];
+            $sizeStocks = [];
+            foreach ($validated['sizes'] as $sizeRow) {
+                $label = trim((string) $sizeRow['label']);
+                if ($label !== '') {
+                    $sizeStocks[$label] = (int) $sizeRow['stock'];
+                }
+            }
+            $stock = array_sum($sizeStocks);
+
+            if ($request->hasFile('size_chart_image')) {
+                if ($sizeChartPath) {
+                    Storage::disk('public')->delete($sizeChartPath);
+                }
+                $sizeChartPath = $request->file('size_chart_image')->store('size_charts', 'public');
+            }
+        } else {
+            if ($sizeChartPath) {
+                Storage::disk('public')->delete($sizeChartPath);
+            }
+            $sizeChartPath = null;
+        }
+
         return [
             'category_id' => $validated['category_id'],
             'name' => $validated['name'],
             'slug' => $this->generateUniqueSlug($validated['name'], $existing?->id),
             'description' => $validated['description'],
             'price' => $validated['price'],
-            'stock' => $isOwn ? (int) $validated['stock'] : 0,
+            'stock' => $stock,
             'image' => $imagePath,
+            'size_chart_image' => $sizeChartPath,
+            'fashion_type' => $fashionType,
+            'size_stocks' => $sizeStocks,
             'type' => $validated['type'],
             'affiliate_store' => $isOwn ? null : $validated['affiliate_store'],
             'affiliate_url' => $isOwn ? null : $validated['affiliate_url'],
             'status' => $validated['status'],
         ];
+    }
+
+    private function isFashionCategory(Category $category): bool
+    {
+        return Str::contains(Str::lower($category->slug.' '.$category->name), 'fashion');
+    }
+
+    /**
+     * @param  Collection<int, Category>  $categories
+     * @return list<int>
+     */
+    private function fashionCategoryIds(Collection $categories): array
+    {
+        return $categories
+            ->filter(fn (Category $category): bool => $this->isFashionCategory($category))
+            ->pluck('id')
+            ->values()
+            ->all();
     }
 
     private function generateUniqueSlug(string $name, ?int $ignoreId = null): string

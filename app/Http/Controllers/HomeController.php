@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Post;
 use App\Models\Product;
 use Illuminate\View\View;
 
@@ -53,6 +54,13 @@ class HomeController extends Controller
             ->take(8)
             ->get();
 
-        return view('home', compact('categories', 'featuredProducts', 'latestProducts'));
+        $latestPosts = Post::published()
+            ->with('author')
+            ->orderByDesc('published_at')
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('home', compact('categories', 'featuredProducts', 'latestProducts', 'latestPosts'));
     }
 }

@@ -80,27 +80,60 @@
                         </div>
 
                         @if ($product->stock > 0)
-                            <form method="POST" action="{{ route('cart.store') }}" class="flex flex-col sm:flex-row gap-3">
+                            <form method="POST" action="{{ route('cart.store') }}" class="space-y-4">
                                 @csrf
                                 <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                                <div class="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden w-full sm:w-36">
-                                    <label for="quantity" class="sr-only">Jumlah</label>
-                                    <span class="px-3 text-xs text-[#475569] bg-[#EDE9FE] h-full flex items-center">Qty</span>
-                                    <input id="quantity"
-                                           type="number"
-                                           name="quantity"
-                                           value="1"
-                                           min="1"
-                                           max="{{ $product->stock }}"
-                                           required
-                                           class="w-full px-3 py-2.5 text-sm font-semibold text-center focus:outline-none">
-                                </div>
+                                @if ($product->hasSizes())
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-xs font-semibold uppercase tracking-wider text-[#18181B]">Pilih Ukuran</span>
+                                            @if ($product->size_chart_image)
+                                                <a href="#size-chart" class="text-xs font-semibold text-[#5B21B6] hover:underline">
+                                                    Lihat Size Chart ↓
+                                                </a>
+                                            @endif
+                                        </div>
+                                        <div class="flex flex-wrap gap-2">
+                                            @foreach ($product->size_stocks as $sizeLabel => $sizeStock)
+                                                @php $isAvailable = (int) $sizeStock > 0; @endphp
+                                                <label class="relative">
+                                                    <input type="radio"
+                                                           name="size"
+                                                           value="{{ $sizeLabel }}"
+                                                           data-size-stock="{{ (int) $sizeStock }}"
+                                                           @disabled(! $isAvailable)
+                                                           required
+                                                           class="peer sr-only">
+                                                    <span class="min-h-[44px] min-w-[52px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex flex-col items-center justify-center transition {{ $isAvailable ? 'border-[#CBD5E1] bg-white text-[#18181B] hover:border-[#5B21B6] peer-checked:border-[#5B21B6] peer-checked:bg-[#5B21B6] peer-checked:text-white cursor-pointer' : 'border-[#E2E8F0] bg-slate-100 text-slate-400 cursor-not-allowed line-through' }}">
+                                                        <span>{{ $sizeLabel }}</span>
+                                                        <span class="text-[10px] font-normal opacity-80">{{ $isAvailable ? $sizeStock.' pcs' : 'Habis' }}</span>
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
 
-                                <button type="submit"
-                                        class="flex-1 px-6 py-3 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm">
-                                    + Tambah ke Keranjang
-                                </button>
+                                <div class="flex flex-col sm:flex-row gap-3">
+                                    <div class="flex items-center border border-[#CBD5E1] rounded-xl overflow-hidden w-full sm:w-36">
+                                        <label for="quantity" class="sr-only">Jumlah</label>
+                                        <span class="px-3 text-xs text-[#475569] bg-[#EDE9FE] h-full flex items-center">Qty</span>
+                                        <input id="quantity"
+                                               type="number"
+                                               name="quantity"
+                                               value="1"
+                                               min="1"
+                                               max="{{ $product->stock }}"
+                                               required
+                                               class="w-full px-3 py-2.5 text-sm font-semibold text-center focus:outline-none">
+                                    </div>
+
+                                    <button type="submit"
+                                            class="flex-1 min-h-[44px] px-6 py-3 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm">
+                                        + Tambah ke Keranjang
+                                    </button>
+                                </div>
                             </form>
                         @else
                             <button type="button" disabled
@@ -126,6 +159,29 @@
             </div>
         </div>
 
+        <!-- Size Chart -->
+        @if ($product->isOwn() && $product->size_chart_image)
+            <div id="size-chart" class="mt-8 bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-8">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#18181B]">Panduan Ukuran (Size Chart)</h2>
+                        <p class="text-xs text-[#475569]">Klik gambar untuk melihat ukuran penuh sebelum memilih ukuran.</p>
+                    </div>
+                    <a href="{{ asset('storage/'.$product->size_chart_image) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="text-xs font-semibold text-[#5B21B6] hover:underline">
+                        Buka Penuh ↗
+                    </a>
+                </div>
+                <a href="{{ asset('storage/'.$product->size_chart_image) }}" target="_blank" rel="noopener noreferrer" class="block">
+                    <img src="{{ asset('storage/'.$product->size_chart_image) }}"
+                         alt="Size Chart {{ $product->name }}"
+                         class="max-h-96 rounded-2xl border border-[#E2E8F0] object-contain mx-auto">
+                </a>
+            </div>
+        @endif
+
         <!-- Produk Terkait -->
         @if ($relatedProducts->isNotEmpty())
             <div class="mt-12">
@@ -139,3 +195,25 @@
         @endif
     </section>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const qtyInput = document.getElementById('quantity');
+        const sizeRadios = document.querySelectorAll('input[name="size"][data-size-stock]');
+        if (!qtyInput || sizeRadios.length === 0) {
+            return;
+        }
+
+        sizeRadios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                const maxStock = parseInt(radio.dataset.sizeStock || '1', 10);
+                qtyInput.max = String(maxStock);
+                if (parseInt(qtyInput.value || '1', 10) > maxStock) {
+                    qtyInput.value = String(maxStock);
+                }
+            });
+        });
+    })();
+</script>
+@endpush

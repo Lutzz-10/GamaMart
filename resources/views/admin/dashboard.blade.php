@@ -173,4 +173,41 @@
             </div>
         </section>
     </div>
+
+    <!-- Ringkasan Blog & Berita di Dashboard Admin -->
+    <section class="mt-6 bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-[#18181B]">Blog &amp; Berita ({{ number_format($totalPublishedPosts) }} Terbit)</h2>
+                <p class="text-xs text-[#475569]">Artikel yang tampil di halaman awal toko</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('admin.posts.create') }}" class="text-xs font-semibold text-[#5B21B6] hover:underline">+ Tulis Berita</a>
+                <a href="{{ route('admin.posts.index') }}" class="text-xs font-semibold text-[#475569] hover:text-[#18181B] hover:underline">Kelola Semua →</a>
+            </div>
+        </div>
+        <div class="divide-y divide-[#E2E8F0]">
+            @forelse ($recentPosts as $post)
+                <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#EDE9FE]/20 transition-colors">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold {{ $post->isPublished() ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700' }}">
+                                {{ $post->isPublished() ? 'Terbit' : 'Draft' }}
+                            </span>
+                            <span class="text-xs font-medium text-[#5B21B6]">{{ $post->category_label ?? 'Berita' }}</span>
+                        </div>
+                        <p class="text-sm font-semibold text-[#18181B] truncate mt-1">{{ $post->title }}</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0 text-xs">
+                        <span class="text-[#475569]">{{ ($post->published_at ?? $post->created_at)?->format('d M Y') }}</span>
+                        <a href="{{ route('admin.posts.edit', $post) }}" class="font-semibold text-[#5B21B6] hover:underline">Edit</a>
+                    </div>
+                </div>
+            @empty
+                <div class="px-5 py-6 text-center text-sm text-[#475569]">
+                    Belum ada artikel blog atau berita.
+                </div>
+            @endforelse
+        </div>
+    </section>
 @endsection

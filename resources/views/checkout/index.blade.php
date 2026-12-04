@@ -84,6 +84,9 @@
                                 <div class="min-w-0">
                                     <p class="font-medium text-[#18181B] truncate">{{ $item->product->name }}</p>
                                     <p class="text-xs text-[#475569]">
+                                        @if ($item->size)
+                                            <span class="font-semibold text-[#5B21B6]">Ukuran {{ $item->size }}</span> ·
+                                        @endif
                                         {{ $item->quantity }} &times; Rp {{ number_format((float) $item->product->price, 0, ',', '.') }}
                                     </p>
                                 </div>

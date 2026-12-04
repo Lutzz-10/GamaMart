@@ -26,7 +26,8 @@ class CartController extends Controller
 
         foreach ($cartItems as $item) {
             $product = $item->product;
-            if (! $product || ! $product->isActive() || ! $product->isOwn() || $product->stock < $item->quantity) {
+            $availableStock = $product ? $product->stockForSize($item->size) : 0;
+            if (! $product || ! $product->isActive() || ! $product->isOwn() || $availableStock < $item->quantity) {
                 $hasUnavailableItem = true;
             }
 
@@ -46,6 +47,7 @@ class CartController extends Controller
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],
+            'size' => ['nullable', 'string', 'max:30'],
         ]);
 
         $product = Product::query()->findOrFail($validated['product_id']);
@@ -58,20 +60,35 @@ class CartController extends Controller
             return back()->with('error', 'Produk affiliate tidak dapat ditambahkan ke keranjang.');
         }
 
-        if ($product->stock <= 0) {
-            return back()->with('error', 'Stok produk sedang habis.');
+        $selectedSize = null;
+        if ($product->hasSizes()) {
+            $selectedSize = trim((string) ($validated['size'] ?? ''));
+            if ($selectedSize === '' || ! array_key_exists($selectedSize, $product->size_stocks ?? [])) {
+                return back()->with('error', 'Silakan pilih ukuran produk terlebih dahulu.');
+            }
+        }
+
+        $availableStock = $product->stockForSize($selectedSize);
+
+        if ($availableStock <= 0) {
+            return back()->with('error', $selectedSize !== null ? "Stok ukuran {$selectedSize} sedang habis." : 'Stok produk sedang habis.');
         }
 
         $existingItem = Cart::query()
             ->where('user_id', $request->user()->id)
             ->where('product_id', $product->id)
+            ->when(
+                $selectedSize === null,
+                fn ($q) => $q->whereNull('size'),
+                fn ($q) => $q->where('size', $selectedSize),
+            )
             ->first();
 
         $requestedQty = (int) $validated['quantity'];
         $totalQty = ($existingItem?->quantity ?? 0) + $requestedQty;
 
-        if ($totalQty > $product->stock) {
-            return back()->with('error', "Jumlah melebihi stok tersedia ({$product->stock} unit).");
+        if ($totalQty > $availableStock) {
+            return back()->with('error', "Jumlah melebihi stok tersedia ({$availableStock} unit).");
         }
 
         if ($existingItem) {
@@ -80,6 +97,7 @@ class CartController extends Controller
             Cart::query()->create([
                 'user_id' => $request->user()->id,
                 'product_id' => $product->id,
+                'size' => $selectedSize,
                 'quantity' => $requestedQty,
             ]);
         }
@@ -109,9 +127,12 @@ class CartController extends Controller
         }
 
         $quantity = (int) $validated['quantity'];
+        $availableStock = $product->stockForSize($cart->size);
 
-        if ($quantity > $product->stock) {
-            return back()->with('error', "Stok produk {$product->name} hanya tersisa {$product->stock} unit.");
+        if ($quantity > $availableStock) {
+            $sizeNote = $cart->size ? " (ukuran {$cart->size})" : '';
+
+            return back()->with('error', "Stok produk {$product->name}{$sizeNote} hanya tersisa {$availableStock} unit.");
         }
 
         $cart->update(['quantity' => $quantity]);

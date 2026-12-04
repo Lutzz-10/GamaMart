@@ -20,6 +20,7 @@
                 <ul class="space-y-2 text-sm text-slate-300">
                     <li><a href="{{ route('home') }}" class="hover:text-[#FBBF24] transition">Beranda</a></li>
                     <li><a href="{{ Route::has('products.index') ? route('products.index') : url('/products') }}" class="hover:text-[#FBBF24] transition">Katalog Produk</a></li>
+                    <li><a href="{{ Route::has('posts.index') ? route('posts.index') : url('/blog') }}" class="hover:text-[#FBBF24] transition">Blog &amp; Berita</a></li>
                     <li><a href="{{ Route::has('cart.index') ? route('cart.index') : url('/cart') }}" class="hover:text-[#FBBF24] transition">Keranjang Belanja</a></li>
                     <li><a href="{{ Route::has('account.orders.index') ? route('account.orders.index') : url('/account/orders') }}" class="hover:text-[#FBBF24] transition">Riwayat Pesanan</a></li>
                 </ul>

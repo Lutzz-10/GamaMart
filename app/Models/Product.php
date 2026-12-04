@@ -16,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'price',
     'stock',
     'image',
+    'size_chart_image',
+    'fashion_type',
+    'size_stocks',
     'type',
     'affiliate_url',
     'affiliate_store',
@@ -39,6 +42,7 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
             'stock' => 'integer',
+            'size_stocks' => 'array',
         ];
     }
 
@@ -98,5 +102,60 @@ class Product extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function hasSizes(): bool
+    {
+        return is_array($this->size_stocks) && count($this->size_stocks) > 0;
+    }
+
+    public function stockForSize(?string $size): int
+    {
+        if (! $this->hasSizes()) {
+            return (int) $this->stock;
+        }
+
+        if ($size === null || $size === '') {
+            return 0;
+        }
+
+        return (int) ($this->size_stocks[$size] ?? 0);
+    }
+
+    public function decrementStockForSize(?string $size, int $quantity): void
+    {
+        if (! $this->hasSizes()) {
+            $this->decrement('stock', $quantity);
+
+            return;
+        }
+
+        $sizeStocks = $this->size_stocks ?? [];
+        $current = (int) ($sizeStocks[$size] ?? 0);
+        $sizeStocks[$size] = max(0, $current - $quantity);
+
+        $this->update([
+            'size_stocks' => $sizeStocks,
+            'stock' => array_sum($sizeStocks),
+        ]);
+    }
+
+    public function incrementStockForSize(?string $size, int $quantity): void
+    {
+        if (! $this->hasSizes()) {
+            $this->increment('stock', $quantity);
+
+            return;
+        }
+
+        $sizeStocks = $this->size_stocks ?? [];
+        if ($size !== null && $size !== '' && array_key_exists($size, $sizeStocks)) {
+            $sizeStocks[$size] = (int) $sizeStocks[$size] + $quantity;
+        }
+
+        $this->update([
+            'size_stocks' => $sizeStocks,
+            'stock' => array_sum($sizeStocks),
+        ]);
     }
 }

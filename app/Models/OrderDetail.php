@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'order_id',
     'product_id',
     'product_name',
+    'size',
     'price',
     'quantity',
     'subtotal',

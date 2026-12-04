@@ -34,7 +34,12 @@
                         <tbody class="divide-y divide-[#E2E8F0]">
                             @foreach ($order->details as $detail)
                                 <tr>
-                                    <td class="px-4 py-3 font-medium text-[#18181B]">{{ $detail->product_name }}</td>
+                                    <td class="px-4 py-3 font-medium text-[#18181B]">
+                                        {{ $detail->product_name }}
+                                        @if ($detail->size)
+                                            <span class="ml-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EDE9FE] text-[#4C1D95]">Ukuran: {{ $detail->size }}</span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 text-[#475569]">Rp {{ number_format((float) $detail->price, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-center">{{ $detail->quantity }}</td>
                                     <td class="px-4 py-3 text-right font-semibold">Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}</td>

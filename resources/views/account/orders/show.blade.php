@@ -25,7 +25,12 @@
                     @foreach ($order->details as $detail)
                         <div class="py-4 flex items-center justify-between gap-4">
                             <div class="min-w-0">
-                                <p class="font-semibold text-[#18181B]">{{ $detail->product_name }}</p>
+                                <p class="font-semibold text-[#18181B]">
+                                    {{ $detail->product_name }}
+                                    @if ($detail->size)
+                                        <span class="ml-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EDE9FE] text-[#4C1D95]">Ukuran: {{ $detail->size }}</span>
+                                    @endif
+                                </p>
                                 <p class="text-xs text-[#475569] mt-0.5">
                                     Harga satuan: Rp {{ number_format((float) $detail->price, 0, ',', '.') }} &times; {{ $detail->quantity }}
                                 </p>

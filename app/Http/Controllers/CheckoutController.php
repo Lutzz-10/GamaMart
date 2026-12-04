@@ -67,8 +67,11 @@ class CheckoutController extends Controller
                 return redirect()->route('cart.index')->with('error', 'Terdapat produk yang tidak valid di keranjang Anda.');
             }
 
-            if ($product->stock < $item->quantity) {
-                return redirect()->route('cart.index')->with('error', "Stok produk {$product->name} tidak mencukupi (tersisa {$product->stock} unit).");
+            $availableStock = $product->stockForSize($item->size);
+            if ($availableStock < $item->quantity) {
+                $sizeLabel = $item->size ? " ukuran {$item->size}" : '';
+
+                return redirect()->route('cart.index')->with('error', "Stok produk {$product->name}{$sizeLabel} tidak mencukupi (tersisa {$availableStock} unit).");
             }
 
             $totalPrice += (float) $product->price * $item->quantity;
@@ -122,8 +125,10 @@ class CheckoutController extends Controller
                         throw new RuntimeException('Salah satu produk di keranjang sudah tidak tersedia.');
                     }
 
-                    if ($product->stock < $item->quantity) {
-                        throw new RuntimeException("Stok produk {$product->name} tidak mencukupi (tersisa {$product->stock} unit).");
+                    $availableStock = $product->stockForSize($item->size);
+                    if ($availableStock < $item->quantity) {
+                        $sizeLabel = $item->size ? " ukuran {$item->size}" : '';
+                        throw new RuntimeException("Stok produk {$product->name}{$sizeLabel} tidak mencukupi (tersisa {$availableStock} unit).");
                     }
 
                     $unitPrice = (float) $product->price;
@@ -134,6 +139,7 @@ class CheckoutController extends Controller
                         'product' => $product,
                         'product_id' => $product->id,
                         'product_name' => $product->name,
+                        'size' => $item->size,
                         'price' => $unitPrice,
                         'quantity' => $item->quantity,
                         'subtotal' => $lineSubtotal,
@@ -155,12 +161,13 @@ class CheckoutController extends Controller
                         'order_id' => $order->id,
                         'product_id' => $detail['product_id'],
                         'product_name' => $detail['product_name'],
+                        'size' => $detail['size'],
                         'price' => $detail['price'],
                         'quantity' => $detail['quantity'],
                         'subtotal' => $detail['subtotal'],
                     ]);
 
-                    $detail['product']->decrement('stock', $detail['quantity']);
+                    $detail['product']->decrementStockForSize($detail['size'], $detail['quantity']);
                 }
 
                 Cart::query()->where('user_id', $userId)->delete();

@@ -66,6 +66,11 @@
                                                 Produk Tidak Tersedia
                                             @endif
                                         </h3>
+                                        @if ($item->size)
+                                            <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-[#EDE9FE] text-[#4C1D95]">
+                                                Ukuran: {{ $item->size }}
+                                            </span>
+                                        @endif
                                         <p class="text-sm font-bold text-[#5B21B6] mt-1">
                                             Rp {{ number_format((float) ($product?->price ?? 0), 0, ',', '.') }}
                                         </p>
@@ -84,6 +89,7 @@
                                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                                     <div class="flex items-center gap-2">
                                         @if ($product && $product->isActive() && $product->isOwn())
+                                            @php $itemMaxStock = $product->stockForSize($item->size); @endphp
                                             <form method="POST" action="{{ route('cart.update', $item) }}" class="inline-flex items-center gap-2">
                                                 @csrf
                                                 @method('PATCH')
@@ -99,13 +105,13 @@
                                                     <button type="submit"
                                                             name="quantity"
                                                             value="{{ $item->quantity + 1 }}"
-                                                            @disabled($item->quantity >= $product->stock)
+                                                            @disabled($item->quantity >= $itemMaxStock)
                                                             class="px-3 py-1.5 text-sm font-semibold bg-[#EDE9FE] text-[#4C1D95] hover:bg-purple-200 disabled:opacity-40">
                                                         +
                                                     </button>
                                                 </div>
                                             </form>
-                                            <span class="text-xs text-[#475569]">Stok: {{ $product->stock }}</span>
+                                            <span class="text-xs text-[#475569]">Stok: {{ $itemMaxStock }}</span>
                                         @else
                                             <span class="text-xs text-red-600 font-medium">Produk tidak aktif / tidak tersedia</span>
                                         @endif

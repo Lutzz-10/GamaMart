@@ -50,6 +50,11 @@
                     Katalog
                 </a>
 
+                <a href="{{ Route::has('posts.index') ? route('posts.index') : url('/blog') }}"
+                   class="text-[#18181B] hover:text-[#5B21B6] transition {{ request()->routeIs('posts.*') ? 'text-[#5B21B6] font-semibold' : '' }}">
+                    Blog
+                </a>
+
                 <!-- Kategori Dropdown -->
                 <div class="relative group">
                     <button type="button"
@@ -169,6 +174,7 @@
             <div class="space-y-1 text-sm">
                 <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg hover:bg-[#EDE9FE] font-medium">Beranda</a>
                 <a href="{{ Route::has('products.index') ? route('products.index') : url('/products') }}" class="block px-3 py-2 rounded-lg hover:bg-[#EDE9FE] font-medium">Semua Produk</a>
+                <a href="{{ Route::has('posts.index') ? route('posts.index') : url('/blog') }}" class="block px-3 py-2 rounded-lg hover:bg-[#EDE9FE] font-medium">Blog &amp; Berita</a>
 
                 @if ($navCategories->isNotEmpty())
                     <div class="pt-1">

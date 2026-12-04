@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'product_id', 'quantity'])]
+#[Fillable(['user_id', 'product_id', 'size', 'quantity'])]
 class Cart extends Model
 {
     /**

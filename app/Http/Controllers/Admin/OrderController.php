@@ -89,20 +89,20 @@ class OrderController extends Controller
                     foreach ($lockedOrder->details as $detail) {
                         $product = $detail->product_id ? $products->get($detail->product_id) : null;
                         if ($product && $product->isOwn()) {
-                            $product->increment('stock', $detail->quantity);
+                            $product->incrementStockForSize($detail->size, $detail->quantity);
                         }
                     }
                 } elseif ($previousStatus === Order::STATUS_CANCELLED && $newStatus !== Order::STATUS_CANCELLED) {
                     foreach ($lockedOrder->details as $detail) {
                         $product = $detail->product_id ? $products->get($detail->product_id) : null;
-                        if (! $product || ! $product->isOwn() || $product->stock < $detail->quantity) {
+                        if (! $product || ! $product->isOwn() || $product->stockForSize($detail->size) < $detail->quantity) {
                             throw new RuntimeException('Stok produk tidak mencukupi untuk mengaktifkan kembali pesanan ini.');
                         }
                     }
 
                     foreach ($lockedOrder->details as $detail) {
                         $product = $products->get($detail->product_id);
-                        $product->decrement('stock', $detail->quantity);
+                        $product->decrementStockForSize($detail->size, $detail->quantity);
                     }
                 }
 

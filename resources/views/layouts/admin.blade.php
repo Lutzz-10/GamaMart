@@ -128,6 +128,21 @@
                             </svg>
                             <span>Laporan Penjualan</span>
                         </a>
+
+                        @if (Route::has('admin.posts.index'))
+                            @php $isPostsActive = request()->routeIs('admin.posts.*'); @endphp
+                            <a href="{{ route('admin.posts.index') }}"
+                               @if ($isPostsActive) aria-current="page" @endif
+                               class="min-h-[44px] flex items-center gap-3 px-3 rounded-xl transition-colors {{ $isPostsActive ? 'bg-[#5B21B6] text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium' }}">
+                                <svg class="w-5 h-5 shrink-0 {{ $isPostsActive ? 'text-[#F59E0B]' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+                                    <path d="M10 6h8"/>
+                                    <path d="M10 10h8"/>
+                                    <path d="M10 14h5"/>
+                                </svg>
+                                <span>Blog &amp; Berita</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 

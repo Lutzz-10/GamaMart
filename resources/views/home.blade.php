@@ -123,6 +123,73 @@
             @endforelse
         </div>
     </section>
+
+    <!-- Blog & Berita Terbaru -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]">Blog &amp; Berita Terbaru</h2>
+                <p class="text-sm text-[#475569] mt-0.5">Tips belanja, panduan produk, dan kabar terbaru GAMA MART</p>
+            </div>
+            <a href="{{ route('posts.index') }}" class="text-sm font-semibold text-[#5B21B6] hover:text-[#4C1D95] hover:underline">
+                Semua Berita →
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            @forelse ($latestPosts as $post)
+                <article class="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#5B21B6]/60 hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col">
+                    <a href="{{ route('posts.show', $post) }}" class="block aspect-video bg-[#1E1035] overflow-hidden relative">
+                        @if ($post->image)
+                            <img src="{{ asset('storage/'.$post->image) }}"
+                                 alt="{{ $post->title }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        @else
+                            <div class="w-full h-full flex flex-col items-center justify-center text-slate-200 px-4 text-center">
+                                <svg class="w-10 h-10 text-[#F59E0B] mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+                                    <path d="M10 6h8"/>
+                                    <path d="M10 10h8"/>
+                                    <path d="M10 14h5"/>
+                                </svg>
+                                <span class="text-xs font-semibold tracking-wider text-slate-300 uppercase">{{ $post->category_label ?? 'Berita' }}</span>
+                            </div>
+                        @endif
+                    </a>
+
+                    <div class="p-5 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 text-xs mb-2.5">
+                            <span class="px-2.5 py-0.5 rounded-full font-semibold bg-[#EDE9FE] text-[#4C1D95]">
+                                {{ $post->category_label ?? 'Berita' }}
+                            </span>
+                            <time datetime="{{ ($post->published_at ?? $post->created_at)?->toDateString() }}" class="text-[#475569]">
+                                {{ ($post->published_at ?? $post->created_at)?->format('d M Y') }}
+                            </time>
+                        </div>
+
+                        <h3 class="text-base font-bold text-[#18181B] line-clamp-2 group-hover:text-[#5B21B6] transition">
+                            <a href="{{ route('posts.show', $post) }}">{{ $post->title }}</a>
+                        </h3>
+
+                        <p class="mt-2 text-sm text-[#475569] line-clamp-2 leading-relaxed">
+                            {{ $post->excerpt }}
+                        </p>
+
+                        <div class="mt-auto pt-4">
+                            <a href="{{ route('posts.show', $post) }}"
+                               class="inline-flex items-center text-xs font-semibold text-[#5B21B6] hover:text-[#4C1D95] hover:underline">
+                                Baca Artikel →
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <div class="col-span-full rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-10 text-center text-sm text-[#475569]">
+                    Belum ada artikel atau berita yang diterbitkan.
+                </div>
+            @endforelse
+        </div>
+    </section>
 @endsection
 
 @push('scripts')
