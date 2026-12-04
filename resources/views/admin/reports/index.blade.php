@@ -4,22 +4,35 @@
 @section('page_title', 'Laporan Penjualan Produk Sendiri')
 
 @section('content')
+    <p class="mb-4 text-sm text-[#475569]">
+        Periode laporan:
+        <span class="font-semibold text-[#18181B]">{{ $months[$month] }} {{ $year }}</span>
+    </p>
+
     <form method="GET" action="{{ route('admin.reports.index') }}" class="bg-white rounded-2xl border border-[#E2E8F0] p-4 mb-6 flex flex-wrap items-end gap-3">
         <div>
-            <label for="start_date" class="block text-xs font-medium text-[#475569] mb-1">Dari Tanggal</label>
-            <input id="start_date" type="date" name="start_date" value="{{ request('start_date') }}"
-                   class="min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:border-[#5B21B6] outline-none">
+            <label for="month" class="block text-xs font-medium text-[#475569] mb-1">Bulan</label>
+            <select id="month" name="month" required
+                    class="min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:border-[#5B21B6] outline-none">
+                @foreach ($months as $monthNumber => $monthName)
+                    <option value="{{ $monthNumber }}" @selected($month === $monthNumber)>{{ $monthName }}</option>
+                @endforeach
+            </select>
         </div>
         <div>
-            <label for="end_date" class="block text-xs font-medium text-[#475569] mb-1">Sampai Tanggal</label>
-            <input id="end_date" type="date" name="end_date" value="{{ request('end_date') }}"
-                   class="min-h-[44px] rounded-xl border border-[#CBD5E1] px-3 text-sm focus:border-[#5B21B6] outline-none">
+            <label for="year" class="block text-xs font-medium text-[#475569] mb-1">Tahun</label>
+            <input id="year" type="number" name="year" min="1900" max="9999" value="{{ $year }}" required
+                   class="min-h-[44px] w-28 rounded-xl border border-[#CBD5E1] px-3 text-sm focus:border-[#5B21B6] outline-none">
         </div>
         <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-[#5B21B6] text-white text-sm font-semibold hover:bg-[#4C1D95] transition-colors">
             Terapkan Filter
         </button>
         <a href="{{ route('admin.reports.index') }}" class="min-h-[44px] inline-flex items-center px-4 rounded-xl border border-[#CBD5E1] text-sm text-[#18181B] hover:bg-[#EDE9FE]/50">
             Reset
+        </a>
+        <a href="{{ route('admin.reports.export', request()->query()) }}"
+           class="min-h-[44px] inline-flex items-center px-4 rounded-xl border border-[#5B21B6] text-sm font-semibold text-[#5B21B6] hover:bg-[#EDE9FE]/50 transition-colors">
+            Export .xlsx
         </a>
     </form>
 

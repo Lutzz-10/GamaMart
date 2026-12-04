@@ -27,6 +27,7 @@ Route::prefix('admin')
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/affiliate', [AffiliateController::class, 'index'])->name('affiliate.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
