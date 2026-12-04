@@ -51,3 +51,14 @@
         }
     }
 }
+
+@layer utilities {
+    .admin-sidebar-scroll {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .admin-sidebar-scroll::-webkit-scrollbar {
+        display: none;
+    }
+}

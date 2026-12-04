@@ -13,10 +13,10 @@
              class="fixed inset-0 z-30 bg-[#1E1035]/60 backdrop-blur-xs hidden md:hidden"
              aria-hidden="true"></div>
 
-        <!-- Sidebar (Desktop static + Mobile slide-over) -->
+        <!-- Sidebar (Desktop fixed + Mobile slide-over) -->
         <aside id="admin-sidebar"
                aria-label="Sidebar Admin"
-               class="fixed inset-y-0 left-0 z-40 w-68 bg-[#1E1035] text-slate-200 border-r border-[#3B1F6E] flex flex-col transform -translate-x-full transition-transform duration-200 md:static md:translate-x-0 md:shrink-0">
+               class="fixed inset-y-0 left-0 z-40 w-68 bg-[#1E1035] text-slate-200 border-r border-[#3B1F6E] flex flex-col transform -translate-x-full transition-transform duration-200 md:translate-x-0 md:shrink-0">
             <div class="h-16 flex items-center justify-between px-5 border-b border-white/10">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 min-w-0">
                     <img src="{{ asset('logo.png') }}"
@@ -37,7 +37,7 @@
                 </button>
             </div>
 
-            <nav aria-label="Navigasi Admin" class="flex-1 px-3 py-5 space-y-6 text-sm overflow-y-auto">
+            <nav aria-label="Navigasi Admin" class="admin-sidebar-scroll flex-1 px-3 py-5 space-y-6 text-sm overflow-y-auto">
                 <div>
                     <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Operasional</p>
                     <div class="space-y-1">
@@ -169,7 +169,7 @@
         </aside>
 
         <!-- Main Workspace -->
-        <div class="flex-1 flex flex-col min-w-0">
+        <div class="flex-1 flex flex-col min-w-0 md:ml-[17rem]">
             <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-[#E2E8F0] flex items-center justify-between px-4 sm:px-6 gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <button type="button"
