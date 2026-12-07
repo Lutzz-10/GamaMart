@@ -8,6 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Laravel\Socialite\Facades\Socialite;
+use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -71,5 +74,72 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Anda telah keluar.');
+    }
+
+    public function redirectToGoogle(): SymfonyRedirectResponse
+    {
+        if (! config('services.google.client_id') || ! config('services.google.client_secret')) {
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Login Google belum dikonfigurasi. Silakan hubungi administrator.']);
+        }
+
+        return Socialite::driver('google')->redirect();
+    }
+
+    public function handleGoogleCallback(Request $request): RedirectResponse
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (Throwable) {
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Gagal masuk menggunakan akun Google. Silakan coba lagi.']);
+        }
+
+        $email = $googleUser->getEmail();
+
+        if (! $email) {
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Akun Google tidak memiliki alamat email yang dapat digunakan.']);
+        }
+
+        $user = User::query()
+            ->where('google_id', $googleUser->getId())
+            ->orWhere('email', $email)
+            ->first();
+
+        if ($user) {
+            if (! $user->google_id) {
+                $user->google_id = $googleUser->getId();
+            }
+
+            if (! $user->email_verified_at) {
+                $user->email_verified_at = now();
+            }
+
+            if ($user->isDirty()) {
+                $user->save();
+            }
+        } else {
+            $user = User::query()->create([
+                'name' => $googleUser->getName() ?: $email,
+                'email' => $email,
+                'google_id' => $googleUser->getId(),
+                'password' => null,
+                'role' => User::ROLE_CUSTOMER,
+            ]);
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        if ($user->isAdmin()) {
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        return redirect()->intended(route('home'));
     }
 }
