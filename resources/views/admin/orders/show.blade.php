@@ -16,6 +16,16 @@
         <x-order-status-badge :status="$order->status" class="text-sm px-3.5 py-1" />
     </div>
 
+    @if ($order->isPending() && $order->confirmationDeadline())
+        <div class="mb-4 rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm text-amber-900">
+            Pesanan ini wajib dikonfirmasi sebelum <strong>{{ $order->confirmationDeadline()->format('d M Y, H:i') }}</strong> (batas 24 jam). Jika melewati batas waktu tersebut, sistem akan membatalkan pesanan secara otomatis.
+        </div>
+    @elseif ($order->status === \App\Models\Order::STATUS_CANCELLED && $order->cancellation_reason)
+        <div class="mb-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-900">
+            <strong>Alasan Pembatalan:</strong> {{ $order->cancellation_reason }}
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Detail Item Pesanan -->
         <div class="lg:col-span-2 space-y-6">

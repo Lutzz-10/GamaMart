@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\OrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,8 +49,10 @@ class OrderController extends Controller
     /**
      * Display the authenticated customer's order history.
      */
-    public function index(Request $request): View
+    public function index(Request $request, OrderStatusService $orderStatusService): View
     {
+        $orderStatusService->cancelExpiredPendingOrders();
+
         $orders = Order::query()
             ->where('user_id', $request->user()->id)
             ->withCount('details')
@@ -62,13 +65,14 @@ class OrderController extends Controller
     /**
      * Display details for a specific customer order.
      */
-    public function show(Request $request, Order $order): View
+    public function show(Request $request, Order $order, OrderStatusService $orderStatusService): View
     {
         if ($order->user_id !== $request->user()->id) {
             abort(403);
         }
 
-        $order->load('details.product');
+        $orderStatusService->cancelExpiredPendingOrders();
+        $order->refresh()->load('details.product');
 
         return view('account.orders.show', compact('order'));
     }

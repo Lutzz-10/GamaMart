@@ -50,28 +50,75 @@
 
     <!-- Kategori Populer -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="flex items-center justify-between mb-5">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
             <div>
                 <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]">Kategori Populer</h2>
-                <p class="text-sm text-[#475569] mt-0.5">Pilih kategori sesuai kebutuhan Anda</p>
+                <p class="text-sm text-[#475569] mt-0.5">Geser atau pilih kategori sesuai kebutuhan Anda</p>
             </div>
-            <a href="{{ route('products.index') }}" class="text-sm font-semibold text-[#5B21B6] hover:text-[#4C1D95] hover:underline">
-                Semua Produk →
-            </a>
+            <div class="flex items-center gap-2">
+                <div class="inline-flex items-center gap-1.5" role="group" aria-label="Kontrol geser kategori">
+                    <button type="button"
+                            id="cat-prev"
+                            aria-label="Kategori sebelumnya"
+                            class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#18181B] hover:border-[#5B21B6] hover:text-[#5B21B6] hover:bg-[#EDE9FE]/50 active:scale-95 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M15 18l-6-6 6-6"/>
+                        </svg>
+                    </button>
+                    <button type="button"
+                            id="cat-autoplay-toggle"
+                            aria-label="Jeda geser otomatis kategori"
+                            aria-pressed="false"
+                            class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#5B21B6] hover:text-[#5B21B6] hover:bg-[#EDE9FE]/50 active:scale-95 transition">
+                        <svg id="cat-icon-pause" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="6" y="4" width="4" height="16" rx="1"/>
+                            <rect x="14" y="4" width="4" height="16" rx="1"/>
+                        </svg>
+                        <svg id="cat-icon-play" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="6 4 20 12 6 20 6 4"/>
+                        </svg>
+                    </button>
+                    <button type="button"
+                            id="cat-next"
+                            aria-label="Kategori berikutnya"
+                            class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#18181B] hover:border-[#5B21B6] hover:text-[#5B21B6] hover:bg-[#EDE9FE]/50 active:scale-95 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 18l6-6-6-6"/>
+                        </svg>
+                    </button>
+                </div>
+                <a href="{{ route('products.index') }}" class="ml-2 text-sm font-semibold text-[#5B21B6] hover:text-[#4C1D95] hover:underline whitespace-nowrap">
+                    Semua Produk →
+                </a>
+            </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div id="category-slider"
+             tabindex="0"
+             aria-label="Daftar kategori populer"
+             class="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory py-2 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none">
             @forelse ($categories as $category)
                 <a href="{{ route('categories.show', $category) }}"
-                   class="group rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#5B21B6] hover:shadow-md p-4 transition">
-                    <div class="w-11 h-11 rounded-xl bg-[#EDE9FE] text-[#5B21B6] flex items-center justify-center mb-3 group-hover:bg-[#5B21B6] group-hover:text-white transition">
-                        <x-category-icon :category="$category" class="w-6 h-6" />
+                   class="group relative snap-start shrink-0 w-[180px] sm:w-[220px] lg:w-[248px] rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#5B21B6] hover:-translate-y-1.5 hover:shadow-[0_16px_30px_-14px_rgba(91,33,182,0.28)] p-5 transition-all duration-300 ease-out overflow-hidden motion-reduce:hover:translate-y-0">
+                    <div class="flex items-start justify-between gap-2 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-[#EDE9FE] text-[#5B21B6] flex items-center justify-center group-hover:bg-[#5B21B6] group-hover:text-white group-hover:scale-110 group-hover:-rotate-3 transition-all duration-300 ease-out motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
+                            <x-category-icon :category="$category" class="w-6 h-6" />
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] group-hover:border-[#5B21B6]/30 group-hover:text-[#5B21B6] transition-colors">
+                            {{ $category->products_count }} produk
+                        </span>
                     </div>
-                    <h3 class="text-sm font-semibold text-[#18181B] truncate">{{ $category->name }}</h3>
-                    <p class="text-xs text-[#475569] mt-0.5">{{ $category->products_count }} produk</p>
+                    <h3 class="text-sm font-bold text-[#18181B] truncate group-hover:text-[#5B21B6] transition-colors">
+                        {{ $category->name }}
+                    </h3>
+                    <p class="text-xs text-[#475569] mt-1 inline-flex items-center gap-1 group-hover:text-[#18181B] transition-colors">
+                        <span>Lihat koleksi</span>
+                        <span aria-hidden="true" class="inline-block group-hover:translate-x-1 transition-transform duration-300">→</span>
+                    </p>
+                    <span aria-hidden="true" class="absolute bottom-0 left-0 h-1 w-0 bg-gradient-to-r from-[#5B21B6] to-[#F59E0B] group-hover:w-full transition-all duration-300 ease-out"></span>
                 </a>
             @empty
-                <div class="col-span-full rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
+                <div class="w-full rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#475569]">
                     Kategori belum tersedia.
                 </div>
             @endforelse
@@ -207,6 +254,94 @@
             banner.style.setProperty('--hero-x', x.toFixed(2) + '%');
             banner.style.setProperty('--hero-y', y.toFixed(2) + '%');
         });
+    })();
+
+    (function () {
+        const slider = document.getElementById('category-slider');
+        const prevBtn = document.getElementById('cat-prev');
+        const nextBtn = document.getElementById('cat-next');
+        const toggleBtn = document.getElementById('cat-autoplay-toggle');
+        const pauseIcon = document.getElementById('cat-icon-pause');
+        const playIcon = document.getElementById('cat-icon-play');
+
+        if (!slider) {
+            return;
+        }
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let isPaused = prefersReducedMotion;
+        let isHovered = false;
+        let timerId = null;
+
+        function getStepWidth() {
+            const firstCard = slider.querySelector('a');
+            return firstCard ? firstCard.getBoundingClientRect().width + 16 : 240;
+        }
+
+        function slideBy(direction) {
+            const maxScroll = slider.scrollWidth - slider.clientWidth;
+            if (maxScroll <= 4) {
+                return;
+            }
+            const step = getStepWidth();
+            if (direction > 0 && slider.scrollLeft >= maxScroll - 4) {
+                slider.scrollTo({ left: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+            } else if (direction < 0 && slider.scrollLeft <= 4) {
+                slider.scrollTo({ left: maxScroll, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+            } else {
+                slider.scrollBy({ left: direction * step, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+            }
+        }
+
+        function syncToggleUi() {
+            if (!toggleBtn || !pauseIcon || !playIcon) {
+                return;
+            }
+            pauseIcon.classList.toggle('hidden', isPaused);
+            playIcon.classList.toggle('hidden', !isPaused);
+            toggleBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-label', isPaused ? 'Putar geser otomatis kategori' : 'Jeda geser otomatis kategori');
+        }
+
+        function startAutoplay() {
+            if (timerId) {
+                clearInterval(timerId);
+            }
+            if (isPaused || prefersReducedMotion) {
+                return;
+            }
+            timerId = setInterval(() => {
+                if (!isHovered && !isPaused) {
+                    slideBy(1);
+                }
+            }, 3500);
+        }
+
+        prevBtn?.addEventListener('click', () => slideBy(-1));
+        nextBtn?.addEventListener('click', () => slideBy(1));
+        toggleBtn?.addEventListener('click', () => {
+            isPaused = !isPaused;
+            syncToggleUi();
+            startAutoplay();
+        });
+
+        slider.addEventListener('mouseenter', () => { isHovered = true; });
+        slider.addEventListener('mouseleave', () => { isHovered = false; });
+        slider.addEventListener('focusin', () => { isHovered = true; });
+        slider.addEventListener('focusout', () => { isHovered = false; });
+
+        slider.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                slideBy(1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                slideBy(-1);
+            }
+        });
+
+        syncToggleUi();
+        startAutoplay();
     })();
 </script>
 @endpush

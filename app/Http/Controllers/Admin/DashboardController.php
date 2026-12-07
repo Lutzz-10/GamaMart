@@ -8,12 +8,15 @@ use App\Models\Order;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderStatusService;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(OrderStatusService $orderStatusService): View
     {
+        $orderStatusService->cancelExpiredPendingOrders();
+
         $totalProducts = Product::query()->count();
         $totalOrders = Order::query()->count();
         $totalCustomers = User::query()->where('role', User::ROLE_CUSTOMER)->count();

@@ -4,21 +4,26 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Product;
+use App\Services\OrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private readonly OrderStatusService $orderStatusService,
+    ) {}
+
     /**
      * Display a listing of customer orders with status and search filters.
      */
     public function index(Request $request): View
     {
+        $autoCancelledCount = $this->orderStatusService->cancelExpiredPendingOrders();
+
         $orders = Order::query()
             ->with('user')
             ->withCount('details')
@@ -36,7 +41,7 @@ class OrderController extends Controller
 
         $statuses = Order::statuses();
 
-        return view('admin.orders.index', compact('orders', 'statuses'));
+        return view('admin.orders.index', compact('orders', 'statuses', 'autoCancelledCount'));
     }
 
     /**
@@ -44,7 +49,9 @@ class OrderController extends Controller
      */
     public function show(Order $order): View
     {
-        $order->load(['user', 'details.product']);
+        $this->orderStatusService->cancelExpiredPendingOrders();
+
+        $order->refresh()->load(['user', 'details.product']);
         $statuses = Order::statuses();
 
         return view('admin.orders.show', compact('order', 'statuses'));
@@ -59,55 +66,8 @@ class OrderController extends Controller
             'status' => ['required', 'string', Rule::in(Order::statuses())],
         ]);
 
-        $newStatus = $validated['status'];
-
         try {
-            DB::transaction(function () use ($order, $newStatus): void {
-                $lockedOrder = Order::query()
-                    ->with('details')
-                    ->whereKey($order->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $previousStatus = $lockedOrder->status;
-
-                if ($previousStatus === $newStatus) {
-                    return;
-                }
-
-                $productIds = $lockedOrder->details
-                    ->pluck('product_id')
-                    ->filter()
-                    ->unique()
-                    ->values();
-
-                $products = $productIds->isNotEmpty()
-                    ? Product::query()->whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id')
-                    : collect();
-
-                if ($previousStatus !== Order::STATUS_CANCELLED && $newStatus === Order::STATUS_CANCELLED) {
-                    foreach ($lockedOrder->details as $detail) {
-                        $product = $detail->product_id ? $products->get($detail->product_id) : null;
-                        if ($product && $product->isOwn()) {
-                            $product->incrementStockForSize($detail->size, $detail->quantity);
-                        }
-                    }
-                } elseif ($previousStatus === Order::STATUS_CANCELLED && $newStatus !== Order::STATUS_CANCELLED) {
-                    foreach ($lockedOrder->details as $detail) {
-                        $product = $detail->product_id ? $products->get($detail->product_id) : null;
-                        if (! $product || ! $product->isOwn() || $product->stockForSize($detail->size) < $detail->quantity) {
-                            throw new RuntimeException('Stok produk tidak mencukupi untuk mengaktifkan kembali pesanan ini.');
-                        }
-                    }
-
-                    foreach ($lockedOrder->details as $detail) {
-                        $product = $products->get($detail->product_id);
-                        $product->decrementStockForSize($detail->size, $detail->quantity);
-                    }
-                }
-
-                $lockedOrder->update(['status' => $newStatus]);
-            });
+            $this->orderStatusService->updateStatus($order, $validated['status']);
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }

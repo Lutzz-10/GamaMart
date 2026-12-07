@@ -15,9 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'payment_method',
     'payment_proof',
     'status',
+    'cancelled_at',
+    'cancellation_reason',
 ])]
 class Order extends Model
 {
+    public const CONFIRMATION_TIMEOUT_HOURS = 24;
+
     public const STATUS_PENDING = 'Menunggu Pembayaran';
 
     public const STATUS_PROCESSING = 'Diproses';
@@ -51,6 +55,7 @@ class Order extends Model
     {
         return [
             'total_price' => 'decimal:2',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -68,5 +73,15 @@ class Order extends Model
     public function details(): HasMany
     {
         return $this->hasMany(OrderDetail::class);
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function confirmationDeadline(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at?->copy()->addHours(self::CONFIRMATION_TIMEOUT_HOURS);
     }
 }
