@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\AffiliateMetadataFetcher;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class ProductController extends Controller
 {
@@ -80,6 +84,18 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dihapus.');
     }
 
+    public function fetchAffiliateMetadata(Request $request, AffiliateMetadataFetcher $fetcher): JsonResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url', 'max:2048'],
+        ], [
+            'url.required' => 'Masukkan tautan affiliate terlebih dahulu.',
+            'url.url' => 'Format tautan affiliate tidak valid.',
+        ]);
+
+        return response()->json($fetcher->fetch((string) $validated['url']));
+    }
+
     /**
      * Validate product input based on product type and fashion category rules.
      *
@@ -113,6 +129,7 @@ class ProductController extends Controller
             ],
             'affiliate_store' => [$isAffiliate ? 'required' : 'nullable', 'string', 'max:100'],
             'affiliate_url' => [$isAffiliate ? 'required' : 'nullable', 'url', 'max:2048'],
+            'affiliate_image_url' => ['nullable', 'url', 'max:2048'],
             'status' => ['required', Rule::in([Product::STATUS_ACTIVE, Product::STATUS_INACTIVE])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
@@ -140,6 +157,14 @@ class ProductController extends Controller
                 Storage::disk('public')->delete($imagePath);
             }
             $imagePath = $request->file('image')->store('products', 'public');
+        } elseif (! $isOwn && ! empty($validated['affiliate_image_url'])) {
+            $downloadedPath = $this->downloadAffiliateImage((string) $validated['affiliate_image_url']);
+            if ($downloadedPath !== null) {
+                if ($imagePath) {
+                    Storage::disk('public')->delete($imagePath);
+                }
+                $imagePath = $downloadedPath;
+            }
         }
 
         $sizeChartPath = $existing?->size_chart_image;
@@ -224,5 +249,42 @@ class ProductController extends Controller
         }
 
         return $slug;
+    }
+
+    private function downloadAffiliateImage(string $imageUrl): ?string
+    {
+        try {
+            $response = Http::timeout(8)->get($imageUrl);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $body = $response->body();
+        if ($body === '' || strlen($body) > 2 * 1024 * 1024) {
+            return null;
+        }
+
+        $contentType = Str::lower(Str::before((string) $response->header('Content-Type'), ';'));
+        $extensionMap = [
+            'image/jpeg' => 'jpg',
+            'image/jpg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+        ];
+
+        $extension = $extensionMap[trim($contentType)] ?? null;
+        if ($extension === null) {
+            return null;
+        }
+
+        $path = 'products/'.Str::uuid().'.'.$extension;
+        Storage::disk('public')->put($path, $body);
+
+        return $path;
     }
 }

@@ -151,20 +151,30 @@
         </div>
     </div>
 
-    <div id="affiliate-fields" class="grid grid-cols-1 md:grid-cols-2 gap-4 {{ $selectedType === 'affiliate' ? '' : 'hidden' }}">
-        <div>
-            <label for="affiliate_store" class="block text-sm font-medium text-[#18181B] mb-1.5">Nama Marketplace / Penjual</label>
-            <input id="affiliate_store" type="text" name="affiliate_store" value="{{ old('affiliate_store', $product->affiliate_store ?? '') }}"
-                   placeholder="Contoh: Shopee, Tokopedia"
-                   class="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/20 outline-none">
+    <div id="affiliate-fields" class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-4 {{ $selectedType === 'affiliate' ? '' : 'hidden' }}">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="affiliate_store" class="block text-sm font-medium text-[#18181B] mb-1.5">Nama Marketplace / Penjual</label>
+                <input id="affiliate_store" type="text" name="affiliate_store" value="{{ old('affiliate_store', $product->affiliate_store ?? '') }}"
+                       placeholder="Contoh: Shopee, Tokopedia"
+                       class="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/20 outline-none">
+            </div>
+
+            <div>
+                <label for="affiliate_url" class="block text-sm font-medium text-[#18181B] mb-1.5">Tautan Affiliate (URL)</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="affiliate_url" type="url" name="affiliate_url" value="{{ old('affiliate_url', $product->affiliate_url ?? '') }}"
+                           placeholder="https://..."
+                           class="flex-1 min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/20 outline-none">
+                    <button type="button" id="fetch-affiliate-btn"
+                            class="min-h-[44px] px-4 rounded-xl bg-[#EDE9FE] hover:bg-purple-200 disabled:opacity-60 text-[#4C1D95] text-sm font-semibold whitespace-nowrap transition-colors">
+                        Ambil Data Otomatis
+                    </button>
+                </div>
+            </div>
         </div>
 
-        <div>
-            <label for="affiliate_url" class="block text-sm font-medium text-[#18181B] mb-1.5">Tautan Affiliate (URL)</label>
-            <input id="affiliate_url" type="url" name="affiliate_url" value="{{ old('affiliate_url', $product->affiliate_url ?? '') }}"
-                   placeholder="https://..."
-                   class="w-full min-h-[44px] rounded-xl border border-[#CBD5E1] px-3.5 text-sm focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/20 outline-none">
-        </div>
+        <div id="affiliate-fetch-alert" class="hidden rounded-xl px-4 py-3 text-sm" role="status" aria-live="polite"></div>
     </div>
 
     <div>
@@ -175,8 +185,20 @@
 
     <div>
         <label for="image" class="block text-sm font-medium text-[#18181B] mb-1.5">Foto Produk (Opsional)</label>
+        <input type="hidden" id="affiliate_image_url" name="affiliate_image_url" value="{{ old('affiliate_image_url', '') }}">
         <input id="image" type="file" name="image" accept="image/*"
                class="block w-full text-sm text-[#475569] file:mr-4 file:min-h-[44px] file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#EDE9FE] file:text-[#4C1D95] hover:file:bg-purple-200">
+        <div id="affiliate-image-preview-wrap" class="{{ old('affiliate_image_url') ? 'mt-3 flex items-center gap-3' : 'hidden mt-3 flex items-center gap-3' }}">
+            <img id="affiliate-image-preview" src="{{ old('affiliate_image_url', '') }}" alt="Pratinjau foto otomatis" width="96" height="96"
+                 class="w-24 h-24 rounded-xl object-cover border border-[#E2E8F0]">
+            <div class="space-y-1">
+                <p class="text-xs font-medium text-[#475569]">Foto diambil otomatis dari tautan affiliate.</p>
+                <button type="button" id="clear-affiliate-image"
+                        class="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#18181B] hover:bg-[#F1F5F9]">
+                    Hapus Foto Otomatis
+                </button>
+            </div>
+        </div>
         @if (! empty($product?->image))
             <img src="{{ asset('storage/'.$product->image) }}" alt="{{ $product->name }}" width="96" height="96"
                  class="mt-3 w-24 h-24 rounded-xl object-cover border border-[#E2E8F0]">
@@ -385,6 +407,118 @@
         addCustomBtn?.addEventListener('click', () => {
             addSizeRow('', 0);
             reindexRows();
+        });
+
+        const fetchAffiliateBtn = document.getElementById('fetch-affiliate-btn');
+        const affiliateUrlInput = document.getElementById('affiliate_url');
+        const affiliateStoreInput = document.getElementById('affiliate_store');
+        const affiliateFetchAlert = document.getElementById('affiliate-fetch-alert');
+        const nameInput = document.getElementById('name');
+        const priceInput = document.getElementById('price');
+        const descriptionInput = document.getElementById('description');
+        const imageInput = document.getElementById('image');
+        const affiliateImageUrlInput = document.getElementById('affiliate_image_url');
+        const affiliateImageWrap = document.getElementById('affiliate-image-preview-wrap');
+        const affiliateImagePreview = document.getElementById('affiliate-image-preview');
+        const clearAffiliateImageBtn = document.getElementById('clear-affiliate-image');
+
+        function showAffiliateAlert(message, tone) {
+            if (!affiliateFetchAlert) {
+                return;
+            }
+            affiliateFetchAlert.textContent = message;
+            affiliateFetchAlert.classList.remove(
+                'hidden',
+                'bg-amber-50', 'border', 'border-amber-300', 'text-amber-950',
+                'bg-emerald-50', 'border-emerald-300', 'text-emerald-950'
+            );
+
+            if (tone === 'success') {
+                affiliateFetchAlert.setAttribute('role', 'status');
+                affiliateFetchAlert.classList.add('bg-emerald-50', 'border', 'border-emerald-300', 'text-emerald-950');
+            } else {
+                affiliateFetchAlert.setAttribute('role', 'alert');
+                affiliateFetchAlert.classList.add('bg-amber-50', 'border', 'border-amber-300', 'text-amber-950');
+            }
+        }
+
+        function setAffiliateImagePreview(url) {
+            if (!affiliateImageUrlInput || !affiliateImageWrap || !affiliateImagePreview) {
+                return;
+            }
+            if (url) {
+                affiliateImageUrlInput.value = url;
+                affiliateImagePreview.src = url;
+                affiliateImageWrap.classList.remove('hidden');
+            } else {
+                affiliateImageUrlInput.value = '';
+                affiliateImagePreview.removeAttribute('src');
+                affiliateImageWrap.classList.add('hidden');
+            }
+        }
+
+        clearAffiliateImageBtn?.addEventListener('click', () => setAffiliateImagePreview(''));
+        imageInput?.addEventListener('change', () => {
+            if (imageInput.files && imageInput.files.length > 0) {
+                setAffiliateImagePreview('');
+            }
+        });
+
+        fetchAffiliateBtn?.addEventListener('click', async () => {
+            const url = affiliateUrlInput?.value.trim() || '';
+            if (!url) {
+                showAffiliateAlert('Masukkan tautan affiliate terlebih dahulu sebelum mengambil data otomatis.', 'warning');
+                affiliateUrlInput?.focus();
+                return;
+            }
+
+            fetchAffiliateBtn.disabled = true;
+            fetchAffiliateBtn.textContent = 'Mengambil...';
+
+            try {
+                const response = await fetch(@json(route('admin.products.fetchAffiliate')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': @json(csrf_token()),
+                    },
+                    body: JSON.stringify({ url }),
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    const validationMsg = payload?.errors?.url?.[0] || payload?.message || 'Gagal memproses tautan affiliate. Silakan isi data secara manual.';
+                    showAffiliateAlert(validationMsg, 'warning');
+                    return;
+                }
+
+                const data = payload?.data || {};
+                if (data.affiliate_store && affiliateStoreInput) {
+                    affiliateStoreInput.value = data.affiliate_store;
+                }
+                if (data.name && nameInput) {
+                    nameInput.value = data.name;
+                }
+                if (data.price !== null && data.price !== undefined && priceInput) {
+                    priceInput.value = data.price;
+                }
+                if (data.description && descriptionInput && !descriptionInput.value.trim()) {
+                    descriptionInput.value = data.description;
+                }
+                if (data.image_url) {
+                    setAffiliateImagePreview(data.image_url);
+                }
+
+                const tone = payload.success && !payload.partial ? 'success' : 'warning';
+                showAffiliateAlert(payload.message || 'Silakan periksa kembali data produk.', tone);
+            } catch (error) {
+                showAffiliateAlert('Terjadi gangguan jaringan saat mengambil data otomatis. Silakan isi nama, harga, dan foto secara manual.', 'warning');
+            } finally {
+                fetchAffiliateBtn.disabled = false;
+                fetchAffiliateBtn.textContent = 'Ambil Data Otomatis';
+            }
         });
     })();
 </script>

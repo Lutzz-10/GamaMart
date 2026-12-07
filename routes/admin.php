@@ -18,6 +18,8 @@ Route::prefix('admin')
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::post('/products/fetch-affiliate', [ProductController::class, 'fetchAffiliateMetadata'])
+            ->name('products.fetchAffiliate');
         Route::resource('products', ProductController::class)->except(['show']);
         Route::resource('posts', PostController::class)->except(['show']);
 
