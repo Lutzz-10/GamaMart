@@ -39,18 +39,47 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Daftar Item Keranjang -->
                 <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex items-center justify-between">
+                        <label for="select-all-cart" class="min-h-[44px] inline-flex items-center gap-3 text-sm font-semibold text-[#18181B]">
+                            <input id="select-all-cart"
+                                   type="checkbox"
+                                   checked
+                                   class="w-4 h-4 rounded border-[#CBD5E1] text-[#5B21B6] focus:ring-[#5B21B6]">
+                            <span>Pilih Semua ({{ $cartItems->count() }} produk)</span>
+                        </label>
+                        <span class="text-xs text-[#475569]">Centang barang yang ingin dibayar</span>
+                    </div>
+
                     @foreach ($cartItems as $item)
                         @php
                             $product = $item->product;
-                            $itemSubtotal = $product ? (float) $product->price * $item->quantity : 0;
+                            $itemUnitPrice = (float) ($product?->price ?? 0);
+                            $itemSubtotal = $itemUnitPrice * $item->quantity;
+                            $itemMaxStock = $product ? $product->stockForSize($item->size) : 0;
+                            $isSelectable = $product && $product->isActive() && $product->isOwn() && $itemMaxStock >= $item->quantity;
                         @endphp
                         <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
-                            <div class="w-full sm:w-24 h-24 rounded-xl bg-[#EDE9FE] overflow-hidden shrink-0">
-                                @if ($product?->image)
-                                    <img src="{{ asset('storage/'.$product->image) }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
-                                @else
-                                    <div class="w-full h-full flex items-center justify-center text-xs font-bold text-[#5B21B6]">GM</div>
-                                @endif
+                            <div class="flex items-start gap-3 shrink-0">
+                                <label for="cart-item-{{ $item->id }}" class="min-h-[44px] min-w-[28px] inline-flex items-center justify-center">
+                                    <span class="sr-only">Pilih {{ $product?->name ?? 'produk' }}</span>
+                                    <input id="cart-item-{{ $item->id }}"
+                                           type="checkbox"
+                                           value="{{ $item->id }}"
+                                           data-cart-checkbox
+                                           data-quantity="{{ $item->quantity }}"
+                                           data-subtotal="{{ $itemSubtotal }}"
+                                           @checked($isSelectable)
+                                           @disabled(! $isSelectable)
+                                           class="w-4 h-4 rounded border-[#CBD5E1] text-[#5B21B6] focus:ring-[#5B21B6] disabled:opacity-40">
+                                </label>
+
+                                <div class="w-24 h-24 rounded-xl bg-[#EDE9FE] overflow-hidden shrink-0">
+                                    @if ($product?->image)
+                                        <img src="{{ asset('storage/'.$product->image) }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        <div class="w-full h-full flex items-center justify-center text-xs font-bold text-[#5B21B6]">GM</div>
+                                    @endif
+                                </div>
                             </div>
 
                             <div class="flex-1 min-w-0 flex flex-col justify-between">
@@ -72,7 +101,7 @@
                                             </span>
                                         @endif
                                         <p class="text-sm font-bold text-[#5B21B6] mt-1">
-                                            Rp {{ number_format((float) ($product?->price ?? 0), 0, ',', '.') }}
+                                            Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}
                                         </p>
                                     </div>
 
@@ -89,7 +118,6 @@
                                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                                     <div class="flex items-center gap-2">
                                         @if ($product && $product->isActive() && $product->isOwn())
-                                            @php $itemMaxStock = $product->stockForSize($item->size); @endphp
                                             <form method="POST" action="{{ route('cart.update', $item) }}" class="inline-flex items-center gap-2">
                                                 @csrf
                                                 @method('PATCH')
@@ -136,34 +164,111 @@
 
                         <div class="space-y-3 text-sm border-b border-[#E2E8F0] pb-4 mb-4">
                             <div class="flex items-center justify-between text-[#475569]">
-                                <span>Total Item</span>
-                                <span class="font-semibold text-[#18181B]">{{ $cartItems->sum('quantity') }} unit</span>
+                                <span>Produk Dipilih</span>
+                                <span id="cart-selected-count" class="font-semibold text-[#18181B]">{{ $cartItems->sum('quantity') }} unit</span>
                             </div>
                             <div class="flex items-center justify-between text-[#475569]">
                                 <span>Subtotal Produk</span>
-                                <span class="font-semibold text-[#18181B]">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                                <span id="cart-selected-subtotal" class="font-semibold text-[#18181B]">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between mb-6">
                             <span class="text-base font-bold text-[#18181B]">Total Pembayaran</span>
-                            <span class="text-xl font-bold text-[#5B21B6]">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                            <span id="cart-selected-total" class="text-xl font-bold text-[#5B21B6]">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                         </div>
 
-                        @if ($hasUnavailableItem)
-                            <button type="button" disabled
-                                    class="w-full py-3 rounded-xl bg-gray-200 text-gray-500 text-sm font-semibold cursor-not-allowed">
-                                Perbaiki Item untuk Checkout
-                            </button>
-                        @else
-                            <a href="{{ route('checkout.index') }}"
-                               class="block w-full text-center py-3 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm">
+                        <form id="selective-checkout-form" method="GET" action="{{ route('checkout.index') }}">
+                            <div id="selected-inputs-container"></div>
+                            <button type="submit"
+                                    id="checkout-submit-btn"
+                                    class="w-full min-h-[44px] py-3 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-sm font-semibold transition shadow-sm disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed">
                                 Lanjut ke Checkout
-                            </a>
-                        @endif
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
         @endif
     </section>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const selectAll = document.getElementById('select-all-cart');
+        const checkboxes = Array.from(document.querySelectorAll('input[data-cart-checkbox]'));
+        const countEl = document.getElementById('cart-selected-count');
+        const subtotalEl = document.getElementById('cart-selected-subtotal');
+        const totalEl = document.getElementById('cart-selected-total');
+        const inputsContainer = document.getElementById('selected-inputs-container');
+        const submitBtn = document.getElementById('checkout-submit-btn');
+
+        if (!checkboxes.length || !inputsContainer || !submitBtn) {
+            return;
+        }
+
+        function formatRupiah(amount) {
+            return 'Rp ' + Math.round(amount).toLocaleString('id-ID');
+        }
+
+        function syncSelection() {
+            let totalQty = 0;
+            let totalAmount = 0;
+            let enabledCount = 0;
+            let checkedEnabledCount = 0;
+
+            inputsContainer.innerHTML = '';
+
+            checkboxes.forEach((cb) => {
+                if (!cb.disabled) {
+                    enabledCount++;
+                }
+                if (cb.checked && !cb.disabled) {
+                    checkedEnabledCount++;
+                    totalQty += parseInt(cb.dataset.quantity || '0', 10);
+                    totalAmount += parseFloat(cb.dataset.subtotal || '0');
+
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'selected[]';
+                    hidden.value = cb.value;
+                    inputsContainer.appendChild(hidden);
+                }
+            });
+
+            if (selectAll) {
+                selectAll.checked = enabledCount > 0 && checkedEnabledCount === enabledCount;
+                selectAll.indeterminate = checkedEnabledCount > 0 && checkedEnabledCount < enabledCount;
+            }
+
+            if (countEl) {
+                countEl.textContent = totalQty + ' unit';
+            }
+            if (subtotalEl) {
+                subtotalEl.textContent = formatRupiah(totalAmount);
+            }
+            if (totalEl) {
+                totalEl.textContent = formatRupiah(totalAmount);
+            }
+
+            submitBtn.disabled = checkedEnabledCount === 0;
+            submitBtn.textContent = checkedEnabledCount > 0
+                ? 'Lanjut ke Checkout (' + checkedEnabledCount + ')'
+                : 'Pilih Produk untuk Checkout';
+        }
+
+        selectAll?.addEventListener('change', () => {
+            checkboxes.forEach((cb) => {
+                if (!cb.disabled) {
+                    cb.checked = selectAll.checked;
+                }
+            });
+            syncSelection();
+        });
+
+        checkboxes.forEach((cb) => cb.addEventListener('change', syncSelection));
+        syncSelection();
+    })();
+</script>
+@endpush

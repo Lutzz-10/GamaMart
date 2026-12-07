@@ -46,17 +46,26 @@ class CheckoutController extends Controller
     ];
 
     /**
-     * Show the checkout page for the customer's active cart.
+     * Show the checkout page for the customer's selected cart items.
      */
     public function index(Request $request): View|RedirectResponse
     {
+        $selectedIds = $this->resolveSelectedCartIds($request, fallbackToSession: true);
+
         $cartItems = Cart::query()
             ->with('product')
             ->where('user_id', $request->user()->id)
+            ->when($selectedIds !== null, fn ($q) => $q->whereIn('id', $selectedIds))
             ->get();
 
         if ($cartItems->isEmpty()) {
-            return redirect()->route('cart.index')->with('error', 'Keranjang Anda masih kosong.');
+            return redirect()->route('cart.index')->with('error', 'Pilih minimal satu produk di keranjang untuk checkout.');
+        }
+
+        if ($selectedIds !== null) {
+            $request->session()->put('checkout_selected_cart_ids', $cartItems->pluck('id')->all());
+        } else {
+            $request->session()->forget('checkout_selected_cart_ids');
         }
 
         $totalPrice = 0.0;
@@ -78,8 +87,9 @@ class CheckoutController extends Controller
         }
 
         $paymentMethods = self::PAYMENT_METHODS;
+        $selectedCartIds = $cartItems->pluck('id')->all();
 
-        return view('checkout.index', compact('cartItems', 'totalPrice', 'paymentMethods'));
+        return view('checkout.index', compact('cartItems', 'totalPrice', 'paymentMethods', 'selectedCartIds'));
     }
 
     /**
@@ -91,22 +101,26 @@ class CheckoutController extends Controller
             'address' => ['required', 'string', 'min:10', 'max:1000'],
             'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'selected' => ['nullable', 'array'],
+            'selected.*' => ['integer'],
         ]);
 
+        $selectedIds = $this->resolveSelectedCartIds($request, fallbackToSession: false);
         $userId = $request->user()->id;
         $proofPath = null;
 
         try {
             $proofPath = $request->file('payment_proof')->store('payment_proofs', 'public');
 
-            $order = DB::transaction(function () use ($userId, $validated, $proofPath): Order {
+            $order = DB::transaction(function () use ($userId, $validated, $proofPath, $selectedIds): Order {
                 $cartItems = Cart::query()
                     ->where('user_id', $userId)
+                    ->when($selectedIds !== null, fn ($q) => $q->whereIn('id', $selectedIds))
                     ->orderBy('id')
                     ->get();
 
                 if ($cartItems->isEmpty()) {
-                    throw new RuntimeException('Keranjang belanja Anda kosong.');
+                    throw new RuntimeException('Pilih minimal satu produk di keranjang untuk checkout.');
                 }
 
                 $products = Product::query()
@@ -170,7 +184,10 @@ class CheckoutController extends Controller
                     $detail['product']->decrementStockForSize($detail['size'], $detail['quantity']);
                 }
 
-                Cart::query()->where('user_id', $userId)->delete();
+                Cart::query()
+                    ->where('user_id', $userId)
+                    ->whereIn('id', $cartItems->pluck('id'))
+                    ->delete();
 
                 return $order;
             });
@@ -188,9 +205,36 @@ class CheckoutController extends Controller
             throw $e;
         }
 
+        $request->session()->forget('checkout_selected_cart_ids');
+
         return redirect()
             ->route('account.orders.show', $order)
             ->with('success', 'Pesanan berhasil dibuat! Silakan tunggu verifikasi pembayaran dari admin.');
+    }
+
+    /**
+     * Resolve selected cart IDs from request input or session.
+     *
+     * @return list<int>|null
+     */
+    private function resolveSelectedCartIds(Request $request, bool $fallbackToSession): ?array
+    {
+        if ($request->has('selected')) {
+            $raw = $request->input('selected', []);
+            if (! is_array($raw)) {
+                return [];
+            }
+
+            return array_values(array_unique(array_map('intval', $raw)));
+        }
+
+        if ($fallbackToSession && $request->session()->has('checkout_selected_cart_ids')) {
+            $sessionIds = $request->session()->get('checkout_selected_cart_ids', []);
+
+            return is_array($sessionIds) ? array_values(array_unique(array_map('intval', $sessionIds))) : null;
+        }
+
+        return null;
     }
 
     private function generateOrderNumber(): string

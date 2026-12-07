@@ -18,7 +18,7 @@ class HomeController extends Controller
             ->withCount(['products' => fn ($query) => $query->active()])
             ->orderByDesc('products_count')
             ->orderBy('name')
-            ->take(6)
+            ->take(12)
             ->get();
 
         $featuredOwn = Product::active()

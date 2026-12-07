@@ -144,4 +144,82 @@ class CartAndCheckoutTest extends TestCase
 
         Storage::disk('public')->assertExists($order->payment_proof);
     }
+
+    public function test_customer_can_checkout_only_selected_cart_items(): void
+    {
+        Storage::fake('public');
+
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $category = Category::query()->create(['name' => 'Elektronik', 'slug' => 'elektronik']);
+
+        $mouse = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Mouse Wireless',
+            'slug' => 'mouse-wireless',
+            'description' => 'Mouse',
+            'price' => 100000,
+            'stock' => 10,
+            'type' => Product::TYPE_OWN,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $keyboard = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Keyboard Gaming',
+            'slug' => 'keyboard-gaming',
+            'description' => 'Keyboard',
+            'price' => 300000,
+            'stock' => 5,
+            'type' => Product::TYPE_OWN,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $mouseCart = Cart::query()->create([
+            'user_id' => $customer->id,
+            'product_id' => $mouse->id,
+            'quantity' => 2,
+        ]);
+
+        $keyboardCart = Cart::query()->create([
+            'user_id' => $customer->id,
+            'product_id' => $keyboard->id,
+            'quantity' => 1,
+        ]);
+
+        // Preview checkout only for mouseCart
+        $this->actingAs($customer)
+            ->get(route('checkout.index', ['selected' => [$mouseCart->id]]))
+            ->assertOk()
+            ->assertSee('Mouse Wireless')
+            ->assertDontSee('Keyboard Gaming');
+
+        // Submit checkout only for mouseCart
+        $proof = UploadedFile::fake()->image('bukti.jpg');
+        $this->actingAs($customer)
+            ->post(route('checkout.store'), [
+                'selected' => [$mouseCart->id],
+                'address' => 'Jl. Kaliurang KM 5, Sleman, Yogyakarta',
+                'payment_method' => 'Transfer Bank BNI',
+                'payment_proof' => $proof,
+            ])
+            ->assertSessionHas('success');
+
+        $order = Order::query()->firstOrFail();
+        $this->assertEquals('200000.00', $order->total_price);
+        $this->assertDatabaseHas('order_details', [
+            'order_id' => $order->id,
+            'product_id' => $mouse->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseMissing('order_details', [
+            'order_id' => $order->id,
+            'product_id' => $keyboard->id,
+        ]);
+
+        // Only mouse stock decremented; keyboard stays in cart with untouched stock
+        $this->assertEquals(8, $mouse->fresh()->stock);
+        $this->assertEquals(5, $keyboard->fresh()->stock);
+        $this->assertDatabaseMissing('carts', ['id' => $mouseCart->id]);
+        $this->assertDatabaseHas('carts', ['id' => $keyboardCart->id]);
+    }
 }

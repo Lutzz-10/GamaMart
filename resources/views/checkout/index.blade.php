@@ -15,6 +15,9 @@
         <form method="POST" action="{{ route('checkout.store') }}" enctype="multipart/form-data"
               class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             @csrf
+            @foreach ($selectedCartIds ?? [] as $selectedId)
+                <input type="hidden" name="selected[]" value="{{ $selectedId }}">
+            @endforeach
 
             <!-- Form Pengiriman & Pembayaran -->
             <div class="lg:col-span-2 space-y-6">

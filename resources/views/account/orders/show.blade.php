@@ -16,6 +16,12 @@
             <x-order-status-badge :status="$order->status" class="text-sm px-3.5 py-1" />
         </div>
 
+        @if ($order->status === \App\Models\Order::STATUS_CANCELLED && $order->cancellation_reason)
+            <div class="mb-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-900">
+                <strong>Pesanan Dibatalkan:</strong> {{ $order->cancellation_reason }}
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Snapshot Item Pesanan -->
             <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] p-6">

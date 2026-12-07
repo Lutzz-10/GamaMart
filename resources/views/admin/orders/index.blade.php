@@ -4,6 +4,12 @@
 @section('page_title', 'Manajemen Pesanan')
 
 @section('content')
+    @if (($autoCancelledCount ?? 0) > 0)
+        <div role="status" class="mb-4 rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-900">
+            <strong>{{ $autoCancelledCount }}</strong> pesanan dibatalkan otomatis oleh sistem karena belum dikonfirmasi lebih dari 24 jam. Stok produk telah dikembalikan.
+        </div>
+    @endif
+
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <form method="GET" action="{{ route('admin.orders.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="text"
@@ -58,6 +64,11 @@
                             <td class="px-5 py-3 font-semibold text-[#18181B]">Rp {{ number_format((float) $order->total_price, 0, ',', '.') }}</td>
                             <td class="px-5 py-3">
                                 <x-order-status-badge :status="$order->status" />
+                                @if ($order->isPending() && $order->confirmationDeadline())
+                                    <div class="text-[11px] text-amber-800 mt-1">
+                                        Batas: {{ $order->confirmationDeadline()->format('d M H:i') }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-5 py-3 text-right">
                                 <a href="{{ route('admin.orders.show', $order) }}"
