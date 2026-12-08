@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
+use App\Notifications\OrderNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -206,6 +207,15 @@ class CheckoutController extends Controller
         }
 
         $request->session()->forget('checkout_selected_cart_ids');
+
+        $order->loadMissing(['user', 'details']);
+        if ($order->user) {
+            try {
+                $order->user->notify(new OrderNotification($order, isNewOrder: true));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return redirect()
             ->route('account.orders.show', $order)

@@ -3,7 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\LoginNotification;
+use App\Notifications\PasswordResetSuccessNotification;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
@@ -149,5 +155,111 @@ class AuthTest extends TestCase
             'id' => $admin->id,
             'google_id' => 'google-admin-1',
         ]);
+    }
+
+    public function test_duplicate_email_registration_is_rejected_case_insensitively(): void
+    {
+        User::factory()->create([
+            'email' => 'budi@example.com',
+        ]);
+
+        $response = $this->post('/register', [
+            'name' => 'Budi Kedua',
+            'email' => 'Budi@Example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_login_sends_notification_to_user_email(): void
+    {
+        Notification::fake();
+
+        $customer = User::factory()->create([
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $this->post('/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        Notification::assertSentTo($customer, LoginNotification::class, function (LoginNotification $notification): bool {
+            return $notification->method === 'Email & Password';
+        });
+    }
+
+    public function test_google_login_sends_notification_to_user_email(): void
+    {
+        Notification::fake();
+
+        $socialiteUser = Mockery::mock(SocialiteUser::class);
+        $socialiteUser->shouldReceive('getId')->andReturn('google-notif-1');
+        $socialiteUser->shouldReceive('getName')->andReturn('Dewi Lestari');
+        $socialiteUser->shouldReceive('getEmail')->andReturn('dewi@example.com');
+
+        Socialite::shouldReceive('driver->user')->once()->andReturn($socialiteUser);
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('home'));
+
+        $user = User::query()->where('email', 'dewi@example.com')->firstOrFail();
+
+        Notification::assertSentTo($user, LoginNotification::class, function (LoginNotification $notification): bool {
+            return $notification->method === 'Google';
+        });
+    }
+
+    public function test_forgot_password_sends_reset_link_to_registered_email(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'email' => 'pelanggan@example.com',
+        ]);
+
+        $this->post(route('password.email'), [
+            'email' => 'Pelanggan@Example.com',
+        ])->assertSessionHas('success');
+
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+    }
+
+    public function test_forgot_password_rejects_unregistered_email(): void
+    {
+        Notification::fake();
+
+        $this->post(route('password.email'), [
+            'email' => 'tidak-ada@example.com',
+        ])->assertSessionHasErrors('email');
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_reset_password_updates_password_and_sends_confirmation_email(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'email' => 'reset@example.com',
+        ]);
+
+        $token = Password::broker()->createToken($user);
+
+        $response = $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => 'reset@example.com',
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('success');
+        $this->assertTrue(Hash::check('newpassword123', $user->fresh()->password));
+
+        Notification::assertSentTo($user, PasswordResetSuccessNotification::class);
     }
 }

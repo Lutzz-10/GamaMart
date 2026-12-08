@@ -7,8 +7,11 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\OrderNotification;
+use App\Services\OrderStatusService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -221,5 +224,53 @@ class CartAndCheckoutTest extends TestCase
         $this->assertEquals(5, $keyboard->fresh()->stock);
         $this->assertDatabaseMissing('carts', ['id' => $mouseCart->id]);
         $this->assertDatabaseHas('carts', ['id' => $keyboardCart->id]);
+    }
+
+    public function test_checkout_and_status_update_send_order_notifications_to_customer_email(): void
+    {
+        Storage::fake('public');
+        Notification::fake();
+
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $category = Category::query()->create(['name' => 'Elektronik', 'slug' => 'elektronik']);
+
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Speaker Bluetooth',
+            'slug' => 'speaker-bluetooth',
+            'description' => 'Speaker',
+            'price' => 250000,
+            'stock' => 5,
+            'type' => Product::TYPE_OWN,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        Cart::query()->create([
+            'user_id' => $customer->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ]);
+
+        $proof = UploadedFile::fake()->image('bukti.jpg');
+
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'address' => 'Jl. Diponegoro No. 10, Semarang',
+            'payment_method' => 'Transfer Bank BCA',
+            'payment_proof' => $proof,
+        ])->assertRedirect();
+
+        $order = Order::query()->firstOrFail();
+
+        Notification::assertSentTo($customer, OrderNotification::class, function (OrderNotification $notification) use ($order): bool {
+            return $notification->order->id === $order->id && $notification->isNewOrder === true;
+        });
+
+        app(OrderStatusService::class)->updateStatus($order, Order::STATUS_PROCESSING);
+
+        Notification::assertSentTo($customer, OrderNotification::class, function (OrderNotification $notification) use ($order): bool {
+            return $notification->order->id === $order->id
+                && $notification->isNewOrder === false
+                && $notification->order->status === Order::STATUS_PROCESSING;
+        });
     }
 }

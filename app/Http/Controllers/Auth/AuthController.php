@@ -4,9 +4,15 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\LoginNotification;
+use App\Notifications\PasswordResetSuccessNotification;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
@@ -21,6 +27,10 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email'))),
+        ]);
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -34,7 +44,16 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if ($request->user()->isAdmin()) {
+        $user = $request->user();
+        if ($user) {
+            $this->notifySafely($user, new LoginNotification(
+                method: 'Email & Password',
+                ipAddress: (string) $request->ip(),
+                loggedInAt: now()->format('d M Y, H:i').' WIB',
+            ));
+        }
+
+        if ($user?->isAdmin()) {
             return redirect()->intended(route('admin.dashboard'));
         }
 
@@ -48,10 +67,16 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email'))),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.unique' => 'Email ini sudah terdaftar. Silakan masuk atau gunakan fitur lupa password.',
         ]);
 
         $user = User::query()->create([
@@ -64,6 +89,105 @@ class AuthController extends Controller
         Auth::login($user);
 
         return redirect()->route('home')->with('success', 'Registrasi berhasil! Selamat datang di GAMA MART.');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendResetLinkEmail(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email'))),
+        ]);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Masukkan alamat email yang terdaftar.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        try {
+            $status = Password::sendResetLink(['email' => $validated['email']]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Gagal mengirim email reset password. Periksa konfigurasi email server.']);
+        }
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('success', 'Tautan reset password telah dikirim ke email terdaftar Anda.');
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Terlalu banyak permintaan. Silakan tunggu beberapa saat sebelum mencoba lagi.']);
+        }
+
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors(['email' => 'Email tersebut tidak terdaftar di sistem kami.']);
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email'))),
+        ]);
+
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+        ]);
+
+        $status = Password::reset(
+            [
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'password_confirmation' => $request->input('password_confirmation'),
+                'token' => $validated['token'],
+            ],
+            function (User $user, string $password) use ($request): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                event(new PasswordReset($user));
+
+                $this->notifySafely($user, new PasswordResetSuccessNotification(
+                    resetAt: now()->format('d M Y, H:i').' WIB',
+                    ipAddress: (string) $request->ip(),
+                ));
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()
+                ->route('login')
+                ->with('success', 'Password berhasil direset. Email konfirmasi telah dikirim ke alamat email Anda.');
+        }
+
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors(['email' => 'Token reset password tidak valid atau sudah kedaluwarsa.']);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -105,9 +229,11 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Akun Google tidak memiliki alamat email yang dapat digunakan.']);
         }
 
+        $normalizedEmail = Str::lower(trim($email));
+
         $user = User::query()
             ->where('google_id', $googleUser->getId())
-            ->orWhere('email', $email)
+            ->orWhere('email', $normalizedEmail)
             ->first();
 
         if ($user) {
@@ -124,8 +250,8 @@ class AuthController extends Controller
             }
         } else {
             $user = User::query()->create([
-                'name' => $googleUser->getName() ?: $email,
-                'email' => $email,
+                'name' => $googleUser->getName() ?: $normalizedEmail,
+                'email' => $normalizedEmail,
                 'google_id' => $googleUser->getId(),
                 'password' => null,
                 'role' => User::ROLE_CUSTOMER,
@@ -136,10 +262,25 @@ class AuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
+        $this->notifySafely($user, new LoginNotification(
+            method: 'Google',
+            ipAddress: (string) $request->ip(),
+            loggedInAt: now()->format('d M Y, H:i').' WIB',
+        ));
+
         if ($user->isAdmin()) {
             return redirect()->intended(route('admin.dashboard'));
         }
 
         return redirect()->intended(route('home'));
+    }
+
+    private function notifySafely(User $user, Notification $notification): void
+    {
+        try {
+            $user->notify($notification);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }

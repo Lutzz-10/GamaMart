@@ -61,6 +61,9 @@
                         <input id="remember" type="checkbox" name="remember" class="w-4 h-4 rounded border-gray-300 text-[#5B21B6]">
                         <span>Ingat sesi saya</span>
                     </label>
+                    <a href="{{ route('password.request') }}" class="min-h-[44px] inline-flex items-center text-sm font-semibold text-[#5B21B6] hover:underline">
+                        Lupa password?
+                    </a>
                 </div>
 
                 <button type="submit" id="login-submit"

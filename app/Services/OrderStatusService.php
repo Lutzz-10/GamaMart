@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Notifications\OrderNotification;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 class OrderStatusService
 {
@@ -16,7 +18,7 @@ class OrderStatusService
      */
     public function updateStatus(Order $order, string $newStatus, ?string $cancellationReason = null): bool
     {
-        return DB::transaction(function () use ($order, $newStatus, $cancellationReason): bool {
+        $updated = DB::transaction(function () use ($order, $newStatus, $cancellationReason): bool {
             $lockedOrder = Order::query()
                 ->with('details')
                 ->whereKey($order->id)
@@ -73,6 +75,19 @@ class OrderStatusService
 
             return true;
         });
+
+        if ($updated) {
+            $order->refresh()->loadMissing(['user', 'details']);
+            if ($order->user) {
+                try {
+                    $order->user->notify(new OrderNotification($order, isNewOrder: false));
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
+        return $updated;
     }
 
     /**
