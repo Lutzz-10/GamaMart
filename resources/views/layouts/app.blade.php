@@ -20,6 +20,9 @@
 
     <x-footer />
 
+    <x-scroll-to-top />
+    <x-chatbot-widget />
+
     @stack('scripts')
 </body>
 </html>

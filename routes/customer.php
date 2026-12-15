@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
@@ -15,6 +16,11 @@ Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name
 Route::get('/categories/{category:slug}', [ProductController::class, 'category'])->name('categories.show');
 Route::get('/blog', [PostController::class, 'index'])->name('posts.index');
 Route::get('/blog/{post:slug}', [PostController::class, 'show'])->name('posts.show');
+
+// Chatbot Pelanggan (Groq AI + Fallback Template)
+Route::post('/chatbot/message', [ChatbotController::class, 'message'])
+    ->middleware('throttle:30,1')
+    ->name('chatbot.message');
 
 // Area Pelanggan Terautentikasi (Keranjang, Checkout & Akun)
 Route::middleware('auth')->group(function () {
