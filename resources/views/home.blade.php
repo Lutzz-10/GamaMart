@@ -3,48 +3,277 @@
 @section('title', 'GAMA MART — Belanja Produk Pilihan & Affiliate')
 
 @section('content')
-    <!-- Hero Banner -->
+    <!-- Hero Banner Slider -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10">
         <div id="hero-banner"
-             class="group/hero relative overflow-hidden rounded-3xl bg-[#1E1035] border border-[#3B1F6E] px-6 py-12 sm:px-12 sm:py-16 transition-all duration-500 ease-out hover:border-[#F59E0B]/70 hover:shadow-[0_24px_48px_-20px_rgba(30,16,53,0.55)]">
-            <!-- Soft interactive spotlight & sheen on hover -->
+             tabindex="0"
+             role="region"
+             aria-roledescription="carousel"
+             aria-label="Sorotan beranda dan kategori produk GAMA MART"
+             class="group/hero relative overflow-hidden rounded-3xl bg-[#1E1035] border border-[#3B1F6E] transition-colors duration-500 ease-out hover:border-[#F59E0B]/70 hover:shadow-[0_24px_48px_-20px_rgba(30,16,53,0.55)] focus:outline-none">
+            <!-- Soft interactive spotlight on hover -->
             <div aria-hidden="true"
                  class="pointer-events-none absolute inset-0 opacity-0 group-hover/hero:opacity-100 transition-opacity duration-500 ease-out motion-reduce:hidden"
                  style="background: radial-gradient(480px circle at var(--hero-x, 82%) var(--hero-y, 38%), rgba(245, 158, 11, 0.2), rgba(139, 92, 246, 0.14) 45%, transparent 72%);"></div>
-            <div aria-hidden="true"
-                 class="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover/hero:translate-x-[320%] transition-transform duration-1000 ease-out motion-reduce:hidden"></div>
 
-            <div class="max-w-2xl relative z-10">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#2E1A4E] text-[#FCD34D] border border-[#F59E0B]/40 mb-4 transition-colors duration-300 group-hover/hero:border-[#F59E0B]">
-                    Hybrid E-Commerce Terkurasi
-                </span>
-                <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-                    Belanja Produk <span class="text-[#F59E0B] transition-colors duration-300 group-hover/hero:text-[#FBBF24]">GAMA MART</span> &amp; Rekomendasi Terbaik
-                </h1>
-                <p class="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-                    Temukan produk eksklusif GAMA MART dengan checkout cepat serta koleksi produk affiliate pilihan dari berbagai marketplace terpercaya.
-                </p>
-                <div class="mt-7 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('products.index') }}"
-                       class="min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#F59E0B] hover:bg-[#FBBF24] text-[#18181B] text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-8px_rgba(245,158,11,0.55)] active:translate-y-0 transition-all duration-200">
-                        Jelajahi Katalog
-                    </a>
-                    <a href="{{ route('products.index', ['type' => 'own']) }}"
-                       class="min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 hover:border-[#F59E0B]/70 text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
-                        Produk Sendiri
-                    </a>
+            <!-- Fixed-height viewport with horizontal swipe track -->
+            <div id="hero-viewport" class="relative z-10 overflow-hidden h-[500px] sm:h-[510px] lg:h-[370px] touch-pan-y select-none">
+                <div id="hero-slides-track"
+                     class="flex h-full transition-transform duration-700 ease-out will-change-transform motion-reduce:transition-none">
+                    <!-- Slide 1: Ucapan Selamat Datang Utama -->
+                    <div class="hero-slide relative w-full h-full shrink-0 flex items-center px-6 py-8 sm:px-12 sm:py-10 overflow-hidden"
+                         data-slide-index="0"
+                         aria-hidden="false">
+                        <div class="max-w-2xl relative z-10">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#2E1A4E] text-[#FCD34D] border border-[#F59E0B]/40 mb-4">
+                                Hybrid E-Commerce Terkurasi
+                            </span>
+                            <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
+                                Belanja Produk <span class="text-[#F59E0B]">GAMA MART</span> &amp; Rekomendasi Terbaik
+                            </h1>
+                            <p class="mt-4 text-sm sm:text-lg text-slate-300 leading-relaxed">
+                                Temukan produk eksklusif GAMA MART dengan checkout cepat serta koleksi produk affiliate pilihan dari berbagai marketplace terpercaya.
+                            </p>
+                            <div class="mt-7 flex flex-wrap items-center gap-3">
+                                <a href="{{ route('products.index') }}"
+                                   class="min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#F59E0B] hover:bg-[#FBBF24] text-[#18181B] text-sm font-bold shadow-sm transition">
+                                    Jelajahi Katalog
+                                </a>
+                                <a href="{{ route('products.index', ['type' => 'own']) }}"
+                                   class="min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 hover:border-[#F59E0B]/70 text-sm font-semibold transition">
+                                    Produk Sendiri
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Decorative geometric layers -->
+                        <div aria-hidden="true"
+                             class="pointer-events-none hidden lg:block absolute -right-12 -bottom-12 w-72 h-72 rounded-full bg-[#5B21B6]/40 blur-2xl"></div>
+                        <div aria-hidden="true"
+                             class="pointer-events-none hidden lg:block absolute right-16 top-8 w-36 h-36 rounded-full bg-[#F59E0B]/15"></div>
+                        <div aria-hidden="true"
+                             class="pointer-events-none hidden lg:block absolute right-8 top-1/2 -translate-y-1/2 w-56 h-56 rounded-full border border-[#A78BFA]/25">
+                            <div class="absolute inset-5 rounded-full border border-dashed border-[#F59E0B]/35"></div>
+                        </div>
+                    </div>
+
+                    <!-- Slide 2..N: Slide Terkelola Admin (Kategori, Promo/Diskon, Produk Baru Rilis) -->
+                    @foreach ($heroSlides as $index => $slide)
+                        <div class="hero-slide w-full h-full shrink-0 flex items-center px-6 py-6 sm:px-10 sm:py-8 overflow-hidden"
+                             data-slide-index="{{ $index + 1 }}"
+                             aria-hidden="true">
+                            <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+                                <!-- Info Slide -->
+                                <div class="lg:col-span-5">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#2E1A4E] text-[#FCD34D] border border-[#F59E0B]/40 mb-3">
+                                        {{ $slide['badge'] }}
+                                    </span>
+
+                                    <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-tight line-clamp-2">
+                                        {{ $slide['title'] }}
+                                        @if (! empty($slide['highlight_text']) && ! str_contains($slide['title'], $slide['highlight_text']))
+                                            <span class="text-[#F59E0B]">{{ $slide['highlight_text'] }}</span>
+                                        @endif
+                                    </h2>
+
+                                    @if (! empty($slide['subtitle']))
+                                        <p class="mt-2.5 text-xs sm:text-base text-slate-300 leading-relaxed line-clamp-2">
+                                            {{ $slide['subtitle'] }}
+                                        </p>
+                                    @endif
+
+                                    <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                                        <a href="{{ $slide['cta_url'] }}"
+                                           class="min-h-[42px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#FBBF24] text-[#18181B] text-sm font-bold shadow-sm transition">
+                                            {{ $slide['cta_label'] }}
+                                        </a>
+                                        <a href="{{ route('products.index') }}"
+                                           class="min-h-[42px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 hover:border-[#F59E0B]/70 text-sm font-semibold transition">
+                                            Semua Katalog
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Konten Kanan Slide -->
+                                <div class="lg:col-span-7">
+                                    @if ($slide['kind'] === \App\Models\HeroSlide::TYPE_CATEGORY)
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+                                            @foreach ($slide['products'] as $slideProduct)
+                                                <a href="{{ route('products.show', $slideProduct) }}"
+                                                   class="group/card flex sm:flex-col items-center sm:items-stretch gap-3 sm:gap-0 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-2 sm:p-3 transition-all duration-200">
+                                                    <div class="relative w-16 h-16 sm:w-full sm:h-36 lg:h-40 shrink-0 rounded-xl bg-[#EDE9FE] overflow-hidden">
+                                                        @if ($slideProduct->image)
+                                                            <img src="{{ asset('storage/'.$slideProduct->image) }}"
+                                                                 alt="{{ $slideProduct->name }}"
+                                                                 draggable="false"
+                                                                 class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-300">
+                                                        @else
+                                                            <div class="w-full h-full flex items-center justify-center text-[#5B21B6]/70">
+                                                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                                                </svg>
+                                                            </div>
+                                                        @endif
+                                                        <span class="hidden sm:inline-flex absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold {{ $slideProduct->isOwn() ? 'bg-[#5B21B6] text-white' : 'bg-[#F59E0B] text-[#18181B]' }}">
+                                                            {{ $slideProduct->isOwn() ? 'GAMA MART' : ($slideProduct->affiliate_store ?? 'Affiliate') }}
+                                                        </span>
+                                                    </div>
+                                                    <div class="min-w-0 flex-1 sm:pt-2.5">
+                                                        <p class="text-xs sm:text-sm font-semibold text-white line-clamp-2 sm:min-h-[2.5rem] group-hover/card:text-[#FCD34D] transition-colors">
+                                                            {{ $slideProduct->name }}
+                                                        </p>
+                                                        <p class="mt-0.5 sm:mt-1 text-xs sm:text-sm font-bold text-[#F59E0B]">
+                                                            Rp{{ number_format((float) $slideProduct->price, 0, ',', '.') }}
+                                                        </p>
+                                                    </div>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @elseif ($slide['kind'] === \App\Models\HeroSlide::TYPE_PROMO && $slide['products']->isNotEmpty())
+                                        <div class="promo-products-scroll flex gap-3 overflow-x-auto pb-1.5 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                            @foreach ($slide['products'] as $promoProduct)
+                                                <a href="{{ route('products.show', $promoProduct) }}"
+                                                   class="group/card w-[170px] sm:w-[190px] shrink-0 snap-start flex flex-col rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-2.5 sm:p-3 transition-all duration-200">
+                                                    <div class="relative w-full h-28 sm:h-36 lg:h-40 rounded-xl bg-[#EDE9FE] overflow-hidden">
+                                                        @if ($promoProduct->image)
+                                                            <img src="{{ asset('storage/'.$promoProduct->image) }}"
+                                                                 alt="{{ $promoProduct->name }}"
+                                                                 draggable="false"
+                                                                 class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-300">
+                                                        @else
+                                                            <div class="w-full h-full flex items-center justify-center text-[#5B21B6]/70">
+                                                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                                                </svg>
+                                                            </div>
+                                                        @endif
+                                                        <span class="inline-flex absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F59E0B] text-[#18181B]">
+                                                            Promo
+                                                        </span>
+                                                    </div>
+                                                    <div class="pt-2">
+                                                        <p class="text-xs sm:text-sm font-semibold text-white line-clamp-2 min-h-[2.25rem] group-hover/card:text-[#FCD34D] transition-colors">
+                                                            {{ $promoProduct->name }}
+                                                        </p>
+                                                        <p class="mt-1 text-xs sm:text-sm font-bold text-[#F59E0B]">
+                                                            Rp{{ number_format((float) $promoProduct->price, 0, ',', '.') }}
+                                                        </p>
+                                                    </div>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @elseif (! empty($slide['image']))
+                                        <div class="h-44 sm:h-52 lg:h-[260px] rounded-2xl overflow-hidden border border-white/15 bg-white/5">
+                                            <img src="{{ asset('storage/'.$slide['image']) }}"
+                                                 alt="{{ $slide['title'] }}"
+                                                 draggable="false"
+                                                 class="w-full h-full object-cover">
+                                        </div>
+                                    @elseif (! empty($slide['product']))
+                                        @php $featuredSlideProduct = $slide['product']; @endphp
+                                        <a href="{{ route('products.show', $featuredSlideProduct) }}"
+                                           class="group/card flex items-center gap-4 sm:gap-6 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-4 sm:p-5 transition-all duration-200">
+                                            <div class="relative w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 shrink-0 rounded-xl bg-[#EDE9FE] overflow-hidden">
+                                                @if ($featuredSlideProduct->image)
+                                                    <img src="{{ asset('storage/'.$featuredSlideProduct->image) }}"
+                                                         alt="{{ $featuredSlideProduct->name }}"
+                                                         draggable="false"
+                                                         class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-300">
+                                                @else
+                                                    <div class="w-full h-full flex items-center justify-center text-[#5B21B6]/70">
+                                                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                                        </svg>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <span class="inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-semibold {{ $featuredSlideProduct->isOwn() ? 'bg-[#5B21B6] text-white' : 'bg-[#F59E0B] text-[#18181B]' }}">
+                                                    {{ $featuredSlideProduct->isOwn() ? 'Produk GAMA MART' : ($featuredSlideProduct->affiliate_store ?? 'Affiliate') }}
+                                                </span>
+                                                <h3 class="mt-2 text-base sm:text-xl font-bold text-white line-clamp-2 group-hover/card:text-[#FCD34D] transition-colors">
+                                                    {{ $featuredSlideProduct->name }}
+                                                </h3>
+                                                <p class="mt-2 text-lg sm:text-2xl font-bold text-[#F59E0B]">
+                                                    Rp{{ number_format((float) $featuredSlideProduct->price, 0, ',', '.') }}
+                                                </p>
+                                            </div>
+                                        </a>
+                                    @else
+                                        <div class="rounded-2xl border border-white/15 bg-white/10 p-6 sm:p-8 flex items-center justify-between gap-4">
+                                            <div>
+                                                <p class="text-xs font-semibold uppercase tracking-wider text-[#FCD34D]">{{ $slide['badge'] }}</p>
+                                                <p class="mt-2 text-2xl sm:text-3xl font-bold text-white">{{ $slide['highlight_text'] ?: $slide['title'] }}</p>
+                                                <p class="mt-1 text-sm text-slate-300">Penawaran terbatas di GAMA MART</p>
+                                            </div>
+                                            <div class="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F59E0B] text-[#18181B] font-extrabold text-xl">
+                                                %
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
 
-            <!-- Decorative geometric layers with counter-drift on hover -->
-            <div aria-hidden="true"
-                 class="pointer-events-none hidden lg:block absolute -right-12 -bottom-12 w-72 h-72 rounded-full bg-[#5B21B6]/40 blur-2xl transition-transform duration-700 ease-out group-hover/hero:translate-x-3 group-hover/hero:-translate-y-3 group-hover/hero:scale-110 motion-reduce:transition-none"></div>
-            <div aria-hidden="true"
-                 class="pointer-events-none hidden lg:block absolute right-16 top-8 w-36 h-36 rounded-full bg-[#F59E0B]/15 transition-transform duration-700 ease-out group-hover/hero:-translate-x-4 group-hover/hero:translate-y-2 group-hover/hero:scale-105 motion-reduce:transition-none"></div>
-            <div aria-hidden="true"
-                 class="pointer-events-none hidden lg:block absolute right-8 top-1/2 -translate-y-1/2 w-56 h-56 rounded-full border border-[#A78BFA]/25 transition-transform duration-700 ease-out group-hover/hero:rotate-12 group-hover/hero:scale-105 motion-reduce:transition-none">
-                <div class="absolute inset-5 rounded-full border border-dashed border-[#F59E0B]/35"></div>
-            </div>
+            @if ($heroSlides->isNotEmpty())
+                <!-- Slide Controls Bar -->
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#160B29]/70 px-6 py-3 sm:px-10">
+                    <div class="flex items-center gap-2 overflow-x-auto py-0.5" role="tablist" aria-label="Pilih slide banner">
+                        <button type="button"
+                                class="hero-dot h-2.5 w-7 rounded-full bg-[#F59E0B] transition-all duration-300 shrink-0"
+                                data-slide-target="0"
+                                aria-label="Slide 1: Beranda GAMA MART"
+                                aria-current="true">
+                        </button>
+                        @foreach ($heroSlides as $index => $slide)
+                            <button type="button"
+                                    class="hero-dot h-2.5 w-2.5 rounded-full bg-white/30 hover:bg-white/60 transition-all duration-300 shrink-0"
+                                    data-slide-target="{{ $index + 1 }}"
+                                    aria-label="Slide {{ $index + 2 }}: {{ $slide['dot_label'] }}"
+                                    aria-current="false">
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span id="hero-slide-counter" class="text-xs font-medium text-slate-300 mr-1">
+                            1 / {{ $heroSlides->count() + 1 }}
+                        </span>
+                        <button type="button"
+                                id="hero-prev"
+                                aria-label="Slide sebelumnya"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:border-[#F59E0B] hover:bg-white/20 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                id="hero-autoplay-toggle"
+                                aria-label="Jeda slide otomatis"
+                                aria-pressed="false"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:border-[#F59E0B] hover:bg-white/20 transition">
+                            <svg id="hero-icon-pause" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                                <rect x="14" y="4" width="4" height="16" rx="1"/>
+                            </svg>
+                            <svg id="hero-icon-play" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="6 4 20 12 6 20 6 4"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                id="hero-next"
+                                aria-label="Slide berikutnya"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:border-[#F59E0B] hover:bg-white/20 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            @endif
         </div>
     </section>
 
@@ -243,17 +472,190 @@
 <script>
     (function () {
         const banner = document.getElementById('hero-banner');
-        if (!banner || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!banner) {
             return;
         }
 
-        banner.addEventListener('pointermove', function (event) {
-            const rect = banner.getBoundingClientRect();
-            const x = ((event.clientX - rect.left) / rect.width) * 100;
-            const y = ((event.clientY - rect.top) / rect.height) * 100;
-            banner.style.setProperty('--hero-x', x.toFixed(2) + '%');
-            banner.style.setProperty('--hero-y', y.toFixed(2) + '%');
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (!prefersReducedMotion) {
+            banner.addEventListener('pointermove', function (event) {
+                const rect = banner.getBoundingClientRect();
+                const x = ((event.clientX - rect.left) / rect.width) * 100;
+                const y = ((event.clientY - rect.top) / rect.height) * 100;
+                banner.style.setProperty('--hero-x', x.toFixed(2) + '%');
+                banner.style.setProperty('--hero-y', y.toFixed(2) + '%');
+            });
+        }
+
+        const viewport = document.getElementById('hero-viewport');
+        const track = document.getElementById('hero-slides-track');
+        const slides = Array.from(banner.querySelectorAll('.hero-slide'));
+        if (!viewport || !track || slides.length <= 1) {
+            return;
+        }
+
+        const dots = Array.from(banner.querySelectorAll('.hero-dot'));
+        const prevBtn = document.getElementById('hero-prev');
+        const nextBtn = document.getElementById('hero-next');
+        const toggleBtn = document.getElementById('hero-autoplay-toggle');
+        const pauseIcon = document.getElementById('hero-icon-pause');
+        const playIcon = document.getElementById('hero-icon-play');
+        const counterEl = document.getElementById('hero-slide-counter');
+
+        let currentIndex = 0;
+        let isPaused = prefersReducedMotion;
+        let isHovered = false;
+        let timerId = null;
+
+        function renderSlide(index) {
+            currentIndex = (index + slides.length) % slides.length;
+            track.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+            slides.forEach((slide, idx) => {
+                const active = idx === currentIndex;
+                slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+            });
+
+            dots.forEach((dot, idx) => {
+                const active = idx === currentIndex;
+                dot.classList.toggle('w-7', active);
+                dot.classList.toggle('bg-[#F59E0B]', active);
+                dot.classList.toggle('w-2.5', !active);
+                dot.classList.toggle('bg-white/30', !active);
+                dot.setAttribute('aria-current', active ? 'true' : 'false');
+            });
+
+            if (counterEl) {
+                counterEl.textContent = `${currentIndex + 1} / ${slides.length}`;
+            }
+        }
+
+        function syncToggleUi() {
+            if (!toggleBtn || !pauseIcon || !playIcon) {
+                return;
+            }
+            pauseIcon.classList.toggle('hidden', isPaused);
+            playIcon.classList.toggle('hidden', !isPaused);
+            toggleBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-label', isPaused ? 'Putar slide otomatis' : 'Jeda slide otomatis');
+        }
+
+        function startAutoplay() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            if (isPaused || prefersReducedMotion) {
+                return;
+            }
+            timerId = setInterval(() => {
+                if (!isHovered && !isPaused) {
+                    renderSlide(currentIndex + 1);
+                }
+            }, 7000);
+        }
+
+        function goToSlide(index) {
+            renderSlide(index);
+            startAutoplay();
+        }
+
+        // Smooth touch & pointer swipe support
+        let swipeStartX = 0;
+        let swipeDeltaX = 0;
+        let isSwiping = false;
+        let suppressClick = false;
+
+        viewport.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('.promo-products-scroll')) {
+                return;
+            }
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
+            isSwiping = true;
+            swipeStartX = event.clientX;
+            swipeDeltaX = 0;
+            suppressClick = false;
+            track.style.transition = 'none';
         });
+
+        viewport.addEventListener('pointermove', (event) => {
+            if (!isSwiping) {
+                return;
+            }
+            swipeDeltaX = event.clientX - swipeStartX;
+            if (Math.abs(swipeDeltaX) > 8) {
+                suppressClick = true;
+            }
+            const width = viewport.clientWidth || 1;
+            const offsetPercent = (swipeDeltaX / width) * 100;
+            track.style.transform = `translateX(calc(-${currentIndex * 100}% + ${offsetPercent}%))`;
+        });
+
+        function finishSwipe() {
+            if (!isSwiping) {
+                return;
+            }
+            isSwiping = false;
+            track.style.transition = '';
+
+            if (swipeDeltaX <= -50) {
+                goToSlide(currentIndex + 1);
+            } else if (swipeDeltaX >= 50) {
+                goToSlide(currentIndex - 1);
+            } else {
+                renderSlide(currentIndex);
+            }
+            swipeDeltaX = 0;
+        }
+
+        viewport.addEventListener('pointerup', finishSwipe);
+        viewport.addEventListener('pointercancel', finishSwipe);
+        viewport.addEventListener('click', (event) => {
+            if (suppressClick) {
+                event.preventDefault();
+                suppressClick = false;
+            }
+        });
+
+        prevBtn?.addEventListener('click', () => goToSlide(currentIndex - 1));
+        nextBtn?.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+        dots.forEach((dot) => {
+            dot.addEventListener('click', () => {
+                const target = Number(dot.getAttribute('data-slide-target'));
+                if (!Number.isNaN(target)) {
+                    goToSlide(target);
+                }
+            });
+        });
+
+        toggleBtn?.addEventListener('click', () => {
+            isPaused = !isPaused;
+            syncToggleUi();
+            startAutoplay();
+        });
+
+        banner.addEventListener('mouseenter', () => { isHovered = true; });
+        banner.addEventListener('mouseleave', () => { isHovered = false; });
+        banner.addEventListener('focusin', () => { isHovered = true; });
+        banner.addEventListener('focusout', () => { isHovered = false; });
+
+        banner.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                goToSlide(currentIndex + 1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                goToSlide(currentIndex - 1);
+            }
+        });
+
+        renderSlide(0);
+        syncToggleUi();
+        startAutoplay();
     })();
 
     (function () {

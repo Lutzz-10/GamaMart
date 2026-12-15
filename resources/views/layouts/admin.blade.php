@@ -143,6 +143,20 @@
                                 <span>Blog &amp; Berita</span>
                             </a>
                         @endif
+
+                        @if (Route::has('admin.hero-slides.index'))
+                            @php $isHeroSlidesActive = request()->routeIs('admin.hero-slides.*'); @endphp
+                            <a href="{{ route('admin.hero-slides.index') }}"
+                               @if ($isHeroSlidesActive) aria-current="page" @endif
+                               class="min-h-[44px] flex items-center gap-3 px-3 rounded-xl transition-colors {{ $isHeroSlidesActive ? 'bg-[#5B21B6] text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium' }}">
+                                <svg class="w-5 h-5 shrink-0 {{ $isHeroSlidesActive ? 'text-[#F59E0B]' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                    <path d="M8 12h8"/>
+                                    <path d="m13 9 3 3-3 3"/>
+                                </svg>
+                                <span>Hero Banner</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 

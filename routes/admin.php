@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HeroSlideController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\ProductController;
@@ -22,6 +23,9 @@ Route::prefix('admin')
             ->name('products.fetchAffiliate');
         Route::resource('products', ProductController::class)->except(['show']);
         Route::resource('posts', PostController::class)->except(['show']);
+        Route::patch('/hero-slides/{heroSlide}/toggle', [HeroSlideController::class, 'toggleActive'])
+            ->name('hero-slides.toggle');
+        Route::resource('hero-slides', HeroSlideController::class)->except(['show']);
 
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
