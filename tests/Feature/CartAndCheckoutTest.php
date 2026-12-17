@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\User;
 use App\Notifications\OrderNotification;
 use App\Services\OrderStatusService;
@@ -146,6 +147,68 @@ class CartAndCheckoutTest extends TestCase
         $this->assertEquals('89000.00', $order->details()->firstOrFail()->price);
 
         Storage::disk('public')->assertExists($order->payment_proof);
+    }
+
+    public function test_checkout_uses_the_discounted_price_for_cart_totals_and_order_snapshot(): void
+    {
+        Storage::fake('public');
+
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $category = Category::query()->create(['name' => 'Rumah Tangga', 'slug' => 'rumah-tangga']);
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Lampu Meja',
+            'slug' => 'lampu-meja',
+            'description' => 'Lampu meja hemat energi',
+            'price' => 80000,
+            'stock' => 5,
+            'type' => Product::TYPE_OWN,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $promotion = Promotion::query()->create([
+            'name' => 'Promo Lampu',
+            'target_type' => Promotion::TARGET_PRODUCT,
+            'discount_type' => Promotion::DISCOUNT_TYPE_FIXED,
+            'discount_value' => 15000,
+            'is_active' => true,
+        ]);
+        $promotion->products()->attach($product);
+
+        Cart::query()->create([
+            'user_id' => $customer->id,
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Rp 65.000')
+            ->assertSee('Rp 130.000');
+
+        $this->actingAs($customer)
+            ->get(route('checkout.index'))
+            ->assertOk()
+            ->assertSee('Rp 130.000');
+
+        $response = $this->actingAs($customer)->post(route('checkout.store'), [
+            'address' => 'Jl. Sudirman No. 45, Bandung, Jawa Barat',
+            'payment_method' => 'Transfer Bank BCA',
+            'payment_proof' => UploadedFile::fake()->create('bukti-transfer.pdf', 120, 'application/pdf'),
+        ]);
+
+        $order = Order::query()->firstOrFail();
+
+        $response->assertRedirect(route('account.orders.show', $order));
+        $this->assertSame('130000.00', $order->total_price);
+        $this->assertDatabaseHas('order_details', [
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'price' => 65000,
+            'quantity' => 2,
+            'subtotal' => 130000,
+        ]);
     }
 
     public function test_customer_can_checkout_only_selected_cart_items(): void

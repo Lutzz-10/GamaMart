@@ -34,10 +34,13 @@ class ProductController extends Controller
             abort(404);
         }
 
-        $product->load('category');
+        $product->load([
+            'promotions' => fn ($query) => $query->activeAt(),
+            'category.promotions' => fn ($query) => $query->activeAt(),
+        ]);
 
         $relatedProducts = Product::active()
-            ->with('category')
+            ->withActivePromotions()
             ->where('category_id', $product->category_id)
             ->whereKeyNot($product->id)
             ->latest()
@@ -57,7 +60,7 @@ class ProductController extends Controller
         $search = trim($request->string('search')->toString());
         $sort = $request->string('sort')->toString();
 
-        $query = Product::active()->with('category');
+        $query = Product::active()->withActivePromotions();
 
         if ($categorySlug !== '') {
             $query->whereHas('category', fn ($q) => $q->where('slug', $categorySlug));
@@ -75,8 +78,8 @@ class ProductController extends Controller
         }
 
         match ($sort) {
-            'price_asc' => $query->orderBy('price', 'asc'),
-            'price_desc' => $query->orderBy('price', 'desc'),
+            'price_asc' => $query->orderByEffectivePrice(),
+            'price_desc' => $query->orderByEffectivePrice(descending: true),
             default => $query->latest(),
         };
 

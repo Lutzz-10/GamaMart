@@ -96,6 +96,18 @@
                             <span>Data Produk</span>
                         </a>
 
+                        @php $isPromotionsActive = request()->routeIs('admin.promotions.*'); @endphp
+                        <a href="{{ route('admin.promotions.index') }}"
+                           @if ($isPromotionsActive) aria-current="page" @endif
+                           class="min-h-[44px] flex items-center gap-3 px-3 rounded-xl transition-colors {{ $isPromotionsActive ? 'bg-[#5B21B6] text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium' }}">
+                            <svg class="w-5 h-5 shrink-0 {{ $isPromotionsActive ? 'text-[#F59E0B]' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="7.5" cy="7.5" r="3.5"/>
+                                <circle cx="16.5" cy="16.5" r="3.5"/>
+                                <path d="M19 5 5 19"/>
+                            </svg>
+                            <span>Promo &amp; Diskon</span>
+                        </a>
+
                         @php $isCategoriesActive = request()->routeIs('admin.categories.*'); @endphp
                         <a href="{{ route('admin.categories.index') }}"
                            @if ($isCategoriesActive) aria-current="page" @endif

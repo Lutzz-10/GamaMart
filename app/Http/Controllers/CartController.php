@@ -16,7 +16,11 @@ class CartController extends Controller
     public function index(Request $request): View
     {
         $cartItems = Cart::query()
-            ->with('product.category')
+            ->with([
+                'product.category',
+                'product.promotions' => fn ($query) => $query->activeAt(),
+                'product.category.promotions' => fn ($query) => $query->activeAt(),
+            ])
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get();
@@ -32,7 +36,7 @@ class CartController extends Controller
             }
 
             if ($product) {
-                $subtotal += (float) $product->price * $item->quantity;
+                $subtotal += $product->effectivePrice() * $item->quantity;
             }
         }
 

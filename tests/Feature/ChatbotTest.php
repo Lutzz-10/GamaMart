@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Promotion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -37,6 +42,58 @@ class ChatbotTest extends TestCase
                 'source' => 'ai',
             ])
             ->assertJsonStructure(['reply', 'source', 'suggestions']);
+    }
+
+    public function test_chatbot_context_uses_the_discounted_product_price(): void
+    {
+        Config::set('chatbot.groq.api_key', 'test-groq-key');
+        Cache::flush();
+
+        $category = Category::query()->create([
+            'name' => 'Rumah Tangga',
+            'slug' => 'rumah-tangga',
+        ]);
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Lampu Hemat',
+            'slug' => 'lampu-hemat',
+            'description' => 'Lampu meja hemat energi',
+            'price' => 100000,
+            'stock' => 5,
+            'type' => Product::TYPE_OWN,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $promotion = Promotion::query()->create([
+            'name' => 'Promo Lampu',
+            'target_type' => Promotion::TARGET_PRODUCT,
+            'discount_type' => Promotion::DISCOUNT_TYPE_PERCENTAGE,
+            'discount_value' => 25,
+            'is_active' => true,
+        ]);
+        $promotion->products()->attach($product);
+
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Lampu Hemat sedang tersedia dengan harga promo.',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->postJson(route('chatbot.message'), [
+            'message' => 'Berapa harga Lampu Hemat?',
+        ])->assertOk();
+
+        Http::assertSent(function (Request $request): bool {
+            $systemPrompt = (string) ($request['messages'][0]['content'] ?? '');
+
+            return str_contains($systemPrompt, 'Lampu Hemat (Rp75.000, GAMA MART)');
+        });
     }
 
     public function test_chatbot_falls_back_to_matching_template_when_groq_errors(): void

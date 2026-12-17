@@ -1,5 +1,10 @@
 @props(['product'])
 
+@php
+    $effectivePrice = $product->effectivePrice();
+    $hasActivePromotion = $effectivePrice < (float) $product->price;
+@endphp
+
 <article class="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#5B21B6]/60 hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden">
     <a href="{{ route('products.show', $product) }}" class="relative aspect-square bg-[#EDE9FE] overflow-hidden block">
         @if ($product->image)
@@ -27,6 +32,11 @@
                 </span>
             @endif
         </div>
+        @if ($hasActivePromotion)
+            <span class="absolute top-2.5 right-2.5 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-300 text-[#18181B]">
+                Promo
+            </span>
+        @endif
     </a>
 
     <div class="p-4 flex-1 flex flex-col">
@@ -42,9 +52,16 @@
 
         <div class="mt-auto pt-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-                <p class="text-base font-bold text-[#18181B]">
-                    Rp {{ number_format((float) $product->price, 0, ',', '.') }}
-                </p>
+                <div>
+                    @if ($hasActivePromotion)
+                        <p class="text-xs text-[#475569] line-through">
+                            Rp {{ number_format((float) $product->price, 0, ',', '.') }}
+                        </p>
+                    @endif
+                    <p class="text-base font-bold {{ $hasActivePromotion ? 'text-[#5B21B6]' : 'text-[#18181B]' }}">
+                        Rp {{ number_format($effectivePrice, 0, ',', '.') }}
+                    </p>
+                </div>
 
                 @if ($product->isOwn())
                     @if ($product->stock > 0)

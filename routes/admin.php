@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,7 @@ Route::prefix('admin')
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('promotions', PromotionController::class)->except(['show']);
         Route::post('/products/fetch-affiliate', [ProductController::class, 'fetchAffiliateMetadata'])
             ->name('products.fetchAffiliate');
         Route::resource('products', ProductController::class)->except(['show']);

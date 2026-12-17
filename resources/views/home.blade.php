@@ -99,6 +99,10 @@
                                     @if ($slide['kind'] === \App\Models\HeroSlide::TYPE_CATEGORY)
                                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
                                             @foreach ($slide['products'] as $slideProduct)
+                                                @php
+                                                    $slideEffectivePrice = $slideProduct->effectivePrice();
+                                                    $slideHasPromotion = $slideEffectivePrice < (float) $slideProduct->price;
+                                                @endphp
                                                 <a href="{{ route('products.show', $slideProduct) }}"
                                                    class="group/card flex sm:flex-col items-center sm:items-stretch gap-3 sm:gap-0 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-2 sm:p-3 transition-all duration-200">
                                                     <div class="relative w-16 h-16 sm:w-full sm:h-36 lg:h-40 shrink-0 rounded-xl bg-[#EDE9FE] overflow-hidden">
@@ -122,9 +126,14 @@
                                                         <p class="text-xs sm:text-sm font-semibold text-white line-clamp-2 sm:min-h-[2.5rem] group-hover/card:text-[#FCD34D] transition-colors">
                                                             {{ $slideProduct->name }}
                                                         </p>
-                                                        <p class="mt-0.5 sm:mt-1 text-xs sm:text-sm font-bold text-[#F59E0B]">
-                                                            Rp{{ number_format((float) $slideProduct->price, 0, ',', '.') }}
-                                                        </p>
+                                                        <div class="mt-0.5 sm:mt-1">
+                                                            @if ($slideHasPromotion)
+                                                                <p class="text-[10px] text-slate-200 line-through">Rp{{ number_format((float) $slideProduct->price, 0, ',', '.') }}</p>
+                                                            @endif
+                                                            <p class="text-xs sm:text-sm font-bold text-[#F59E0B]">
+                                                                Rp{{ number_format($slideEffectivePrice, 0, ',', '.') }}
+                                                            </p>
+                                                        </div>
                                                     </div>
                                                 </a>
                                             @endforeach
@@ -132,6 +141,10 @@
                                     @elseif ($slide['kind'] === \App\Models\HeroSlide::TYPE_PROMO && $slide['products']->isNotEmpty())
                                         <div class="promo-products-scroll flex gap-3 overflow-x-auto pb-1.5 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                                             @foreach ($slide['products'] as $promoProduct)
+                                                @php
+                                                    $promoEffectivePrice = $promoProduct->effectivePrice();
+                                                    $promoHasDiscount = $promoEffectivePrice < (float) $promoProduct->price;
+                                                @endphp
                                                 <a href="{{ route('products.show', $promoProduct) }}"
                                                    class="group/card w-[170px] sm:w-[190px] shrink-0 snap-start flex flex-col rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-2.5 sm:p-3 transition-all duration-200">
                                                     <div class="relative w-full h-28 sm:h-36 lg:h-40 rounded-xl bg-[#EDE9FE] overflow-hidden">
@@ -155,9 +168,14 @@
                                                         <p class="text-xs sm:text-sm font-semibold text-white line-clamp-2 min-h-[2.25rem] group-hover/card:text-[#FCD34D] transition-colors">
                                                             {{ $promoProduct->name }}
                                                         </p>
-                                                        <p class="mt-1 text-xs sm:text-sm font-bold text-[#F59E0B]">
-                                                            Rp{{ number_format((float) $promoProduct->price, 0, ',', '.') }}
-                                                        </p>
+                                                        <div class="mt-1">
+                                                            @if ($promoHasDiscount)
+                                                                <p class="text-[10px] text-slate-200 line-through">Rp{{ number_format((float) $promoProduct->price, 0, ',', '.') }}</p>
+                                                            @endif
+                                                            <p class="text-xs sm:text-sm font-bold text-[#F59E0B]">
+                                                                Rp{{ number_format($promoEffectivePrice, 0, ',', '.') }}
+                                                            </p>
+                                                        </div>
                                                     </div>
                                                 </a>
                                             @endforeach
@@ -170,7 +188,11 @@
                                                  class="w-full h-full object-cover">
                                         </div>
                                     @elseif (! empty($slide['product']))
-                                        @php $featuredSlideProduct = $slide['product']; @endphp
+                                        @php
+                                            $featuredSlideProduct = $slide['product'];
+                                            $featuredEffectivePrice = $featuredSlideProduct->effectivePrice();
+                                            $featuredHasPromotion = $featuredEffectivePrice < (float) $featuredSlideProduct->price;
+                                        @endphp
                                         <a href="{{ route('products.show', $featuredSlideProduct) }}"
                                            class="group/card flex items-center gap-4 sm:gap-6 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#F59E0B]/70 p-4 sm:p-5 transition-all duration-200">
                                             <div class="relative w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 shrink-0 rounded-xl bg-[#EDE9FE] overflow-hidden">
@@ -194,9 +216,14 @@
                                                 <h3 class="mt-2 text-base sm:text-xl font-bold text-white line-clamp-2 group-hover/card:text-[#FCD34D] transition-colors">
                                                     {{ $featuredSlideProduct->name }}
                                                 </h3>
-                                                <p class="mt-2 text-lg sm:text-2xl font-bold text-[#F59E0B]">
-                                                    Rp{{ number_format((float) $featuredSlideProduct->price, 0, ',', '.') }}
-                                                </p>
+                                                <div class="mt-2">
+                                                    @if ($featuredHasPromotion)
+                                                        <p class="text-xs text-slate-200 line-through">Rp{{ number_format((float) $featuredSlideProduct->price, 0, ',', '.') }}</p>
+                                                    @endif
+                                                    <p class="text-lg sm:text-2xl font-bold text-[#F59E0B]">
+                                                        Rp{{ number_format($featuredEffectivePrice, 0, ',', '.') }}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </a>
                                     @else

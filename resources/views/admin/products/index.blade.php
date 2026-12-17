@@ -51,6 +51,10 @@
                 </thead>
                 <tbody class="divide-y divide-[#E2E8F0]">
                     @forelse ($products as $product)
+                        @php
+                            $effectivePrice = $product->effectivePrice();
+                            $hasActivePromotion = $effectivePrice < (float) $product->price;
+                        @endphp
                         <tr class="hover:bg-[#EDE9FE]/25 transition-colors">
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
@@ -72,7 +76,14 @@
                                     {{ $product->isOwn() ? 'Sendiri' : 'Affiliate' }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap font-medium text-[#18181B]">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                @if ($hasActivePromotion)
+                                    <span class="block text-xs text-[#475569] line-through">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</span>
+                                    <span class="font-semibold text-[#5B21B6]">Rp {{ number_format($effectivePrice, 0, ',', '.') }}</span>
+                                @else
+                                    <span class="font-medium text-[#18181B]">Rp {{ number_format($effectivePrice, 0, ',', '.') }}</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-[#475569]">{{ $product->isOwn() ? $product->stock.' unit' : ($product->affiliate_store ?? '-') }}</td>
                             <td class="px-4 py-3">
                                 <span class="px-2.5 py-0.5 text-xs rounded-md font-semibold {{ $product->isActive() ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700' }}">

@@ -24,7 +24,7 @@ class HomeController extends Controller
             ->get();
 
         $featuredOwn = Product::active()
-            ->with('category')
+            ->withActivePromotions()
             ->where('type', Product::TYPE_OWN)
             ->where('stock', '>', 0)
             ->latest()
@@ -32,7 +32,7 @@ class HomeController extends Controller
             ->get();
 
         $featuredAffiliate = Product::active()
-            ->with('category')
+            ->withActivePromotions()
             ->where('type', Product::TYPE_AFFILIATE)
             ->withCount('affiliateClicks')
             ->orderByDesc('affiliate_clicks_count')
@@ -44,14 +44,14 @@ class HomeController extends Controller
 
         if ($featuredProducts->isEmpty()) {
             $featuredProducts = Product::active()
-                ->with('category')
+                ->withActivePromotions()
                 ->latest()
                 ->take(8)
                 ->get();
         }
 
         $latestProducts = Product::active()
-            ->with('category')
+            ->withActivePromotions()
             ->latest()
             ->take(8)
             ->get();
@@ -80,10 +80,10 @@ class HomeController extends Controller
                 ->with([
                     'category' => fn ($query) => $query
                         ->withCount(['products' => fn ($q) => $q->active()])
-                        ->with(['products' => fn ($q) => $q->active()->latest()->orderByDesc('id')]),
+                        ->with(['products' => fn ($q) => $q->active()->withActivePromotions()->latest()->orderByDesc('id')]),
                     'promoCategory' => fn ($query) => $query
-                        ->with(['products' => fn ($q) => $q->active()->latest()->orderByDesc('id')]),
-                    'product',
+                        ->with(['products' => fn ($q) => $q->active()->withActivePromotions()->latest()->orderByDesc('id')]),
+                    'product' => fn ($query) => $query->withActivePromotions(),
                 ])
                 ->orderBy('sort_order')
                 ->orderBy('id')
@@ -103,6 +103,7 @@ class HomeController extends Controller
 
                         if ($selectedIds->isNotEmpty()) {
                             $chosenProducts = Product::active()
+                                ->withActivePromotions()
                                 ->whereIn('id', $selectedIds)
                                 ->get()
                                 ->sortBy(fn (Product $product): int|false => $selectedIds->search($product->id))
@@ -147,6 +148,7 @@ class HomeController extends Controller
 
                             if ($promoIds->isNotEmpty()) {
                                 $promoProducts = Product::active()
+                                    ->withActivePromotions()
                                     ->whereIn('id', $promoIds)
                                     ->get()
                                     ->sortBy(fn (Product $product): int|false => $promoIds->search($product->id))
@@ -177,7 +179,7 @@ class HomeController extends Controller
         return Category::query()
             ->whereHas('products', fn ($query) => $query->active())
             ->withCount(['products' => fn ($query) => $query->active()])
-            ->with(['products' => fn ($query) => $query->active()->latest()->orderByDesc('id')])
+            ->with(['products' => fn ($query) => $query->active()->withActivePromotions()->latest()->orderByDesc('id')])
             ->orderByDesc('products_count')
             ->orderBy('name')
             ->take(8)

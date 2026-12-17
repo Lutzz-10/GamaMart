@@ -83,6 +83,10 @@
 
                     <div class="divide-y divide-[#E2E8F0] max-h-80 overflow-y-auto mb-4">
                         @foreach ($cartItems as $item)
+                            @php
+                                $unitPrice = $item->product->effectivePrice();
+                                $hasActivePromotion = $unitPrice < (float) $item->product->price;
+                            @endphp
                             <div class="py-3 flex items-start justify-between gap-3 text-sm">
                                 <div class="min-w-0">
                                     <p class="font-medium text-[#18181B] truncate">{{ $item->product->name }}</p>
@@ -90,11 +94,16 @@
                                         @if ($item->size)
                                             <span class="font-semibold text-[#5B21B6]">Ukuran {{ $item->size }}</span> ·
                                         @endif
-                                        {{ $item->quantity }} &times; Rp {{ number_format((float) $item->product->price, 0, ',', '.') }}
+                                        @if ($hasActivePromotion)
+                                            <span class="line-through">Rp {{ number_format((float) $item->product->price, 0, ',', '.') }}</span>
+                                            <span aria-label="Harga promo">{{ $item->quantity }} &times; Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                        @else
+                                            {{ $item->quantity }} &times; Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                        @endif
                                     </p>
                                 </div>
                                 <span class="font-semibold text-[#18181B] shrink-0">
-                                    Rp {{ number_format((float) $item->product->price * $item->quantity, 0, ',', '.') }}
+                                    Rp {{ number_format($unitPrice * $item->quantity, 0, ',', '.') }}
                                 </span>
                             </div>
                         @endforeach

@@ -33,6 +33,10 @@
             </div>
 
             <!-- Info & Aksi Produk -->
+            @php
+                $effectivePrice = $product->effectivePrice();
+                $hasActivePromotion = $effectivePrice < (float) $product->price;
+            @endphp
             <div class="flex flex-col">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     @if ($product->category)
@@ -57,9 +61,21 @@
                     {{ $product->name }}
                 </h1>
 
-                <p class="mt-4 text-3xl font-bold text-[#5B21B6]">
-                    Rp {{ number_format((float) $product->price, 0, ',', '.') }}
-                </p>
+                <div class="mt-4">
+                    @if ($hasActivePromotion)
+                        <p class="text-sm text-[#475569] line-through">
+                            Rp {{ number_format((float) $product->price, 0, ',', '.') }}
+                        </p>
+                        <p class="text-3xl font-bold text-[#5B21B6]">
+                            Rp {{ number_format($effectivePrice, 0, ',', '.') }}
+                        </p>
+                        <p class="mt-1 text-xs font-medium text-[#4C1D95]">Harga promo</p>
+                    @else
+                        <p class="text-3xl font-bold text-[#5B21B6]">
+                            Rp {{ number_format($effectivePrice, 0, ',', '.') }}
+                        </p>
+                    @endif
+                </div>
 
                 <div class="mt-5 pt-5 border-t border-[#E2E8F0]">
                     <h2 class="text-sm font-semibold text-[#18181B] mb-2">Deskripsi Produk</h2>

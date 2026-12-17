@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -189,7 +190,7 @@ class ChatbotService
         int $maxTokens,
         float $temperature,
         int $timeout,
-    ): \Illuminate\Http\Client\Response {
+    ): Response {
         return Http::withToken($apiKey)
             ->timeout($timeout)
             ->acceptJson()
@@ -304,12 +305,12 @@ class ChatbotService
                     ->all();
 
                 $products = Product::active()
-                    ->select(['name', 'price', 'type'])
+                    ->withActivePromotions()
                     ->latest()
                     ->limit(8)
                     ->get()
                     ->map(function (Product $product): string {
-                        $price = number_format((float) $product->price, 0, ',', '.');
+                        $price = number_format($product->effectivePrice(), 0, ',', '.');
                         $label = $product->type === Product::TYPE_AFFILIATE ? 'Affiliate' : 'GAMA MART';
 
                         return "{$product->name} (Rp{$price}, {$label})";

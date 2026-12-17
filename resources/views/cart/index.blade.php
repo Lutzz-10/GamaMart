@@ -53,7 +53,8 @@
                     @foreach ($cartItems as $item)
                         @php
                             $product = $item->product;
-                            $itemUnitPrice = (float) ($product?->price ?? 0);
+                            $itemUnitPrice = $product?->effectivePrice() ?? 0;
+                            $hasActivePromotion = $product && $itemUnitPrice < (float) $product->price;
                             $itemSubtotal = $itemUnitPrice * $item->quantity;
                             $itemMaxStock = $product ? $product->stockForSize($item->size) : 0;
                             $isSelectable = $product && $product->isActive() && $product->isOwn() && $itemMaxStock >= $item->quantity;
@@ -100,9 +101,14 @@
                                                 Ukuran: {{ $item->size }}
                                             </span>
                                         @endif
-                                        <p class="text-sm font-bold text-[#5B21B6] mt-1">
-                                            Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}
-                                        </p>
+                                        <div class="mt-1">
+                                            @if ($hasActivePromotion)
+                                                <p class="text-xs text-[#475569] line-through">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</p>
+                                            @endif
+                                            <p class="text-sm font-bold text-[#5B21B6]">
+                                                Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}
+                                            </p>
+                                        </div>
                                     </div>
 
                                     <form method="POST" action="{{ route('cart.destroy', $item) }}">

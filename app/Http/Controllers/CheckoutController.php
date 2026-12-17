@@ -54,7 +54,10 @@ class CheckoutController extends Controller
         $selectedIds = $this->resolveSelectedCartIds($request, fallbackToSession: true);
 
         $cartItems = Cart::query()
-            ->with('product')
+            ->with([
+                'product.promotions' => fn ($query) => $query->activeAt(),
+                'product.category.promotions' => fn ($query) => $query->activeAt(),
+            ])
             ->where('user_id', $request->user()->id)
             ->when($selectedIds !== null, fn ($q) => $q->whereIn('id', $selectedIds))
             ->get();
@@ -84,7 +87,7 @@ class CheckoutController extends Controller
                 return redirect()->route('cart.index')->with('error', "Stok produk {$product->name}{$sizeLabel} tidak mencukupi (tersisa {$availableStock} unit).");
             }
 
-            $totalPrice += (float) $product->price * $item->quantity;
+            $totalPrice += $product->effectivePrice() * $item->quantity;
         }
 
         $paymentMethods = self::PAYMENT_METHODS;
@@ -126,6 +129,7 @@ class CheckoutController extends Controller
 
                 $products = Product::query()
                     ->whereIn('id', $cartItems->pluck('product_id'))
+                    ->withActivePromotions()
                     ->lockForUpdate()
                     ->get()
                     ->keyBy('id');
@@ -146,7 +150,7 @@ class CheckoutController extends Controller
                         throw new RuntimeException("Stok produk {$product->name}{$sizeLabel} tidak mencukupi (tersisa {$availableStock} unit).");
                     }
 
-                    $unitPrice = (float) $product->price;
+                    $unitPrice = $product->effectivePrice();
                     $lineSubtotal = round($unitPrice * $item->quantity, 2);
                     $totalPrice += $lineSubtotal;
 
